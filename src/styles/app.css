@@ -40,6 +40,96 @@ input {
   background: var(--map-placeholder);
 }
 
+/* MapLibre sets its own position on this element, so it only fills .map. */
+.map__canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* Keep the map attribution visible just above the collapsed list. */
+.map .maplibregl-ctrl-bottom-right {
+  bottom: var(--sheet-peek);
+}
+
+.map .maplibregl-ctrl-attrib {
+  font-size: 11px;
+}
+
+/* Map markers. MapLibre positions .map-marker itself, so it has no size, transform or
+   transition of its own; everything visible is drawn by the inner element. */
+.map-marker {
+  width: 0;
+  height: 0;
+}
+
+.area-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+
+.area-ring__svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg); /* segments start at 12 o'clock */
+}
+
+.area-ring__total {
+  position: relative;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--on-surface);
+  white-space: nowrap;
+}
+
+/* Shop pin: white bubble whose tail tip sits on the shop's location, under the icon. */
+.shop-pin {
+  position: absolute;
+  left: -16px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px 0 4px;
+  background: var(--surface);
+  border-radius: var(--radius-pin);
+  box-shadow: var(--shadow-float);
+  white-space: nowrap;
+}
+
+.shop-pin::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  bottom: -6px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 6px solid var(--surface);
+}
+
+.shop-pin__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.shop-pin__total {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--on-surface);
+}
+
 /* Top area floats over the map; only its controls catch taps. */
 .top-bar {
   position: absolute;

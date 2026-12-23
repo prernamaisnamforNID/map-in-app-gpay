@@ -69,6 +69,14 @@ export function formatRupees(rupees: number): string {
   )
 }
 
+// Short form for small spaces like rings: "₹950", "₹29.2K", "₹1.02L".
+export function formatRupeesCompact(rupees: number): string {
+  const trim = (n: number, digits: number) => String(Number(n.toFixed(digits)))
+  if (rupees < 1000) return '₹' + Math.round(rupees)
+  if (rupees < 100000) return '₹' + trim(rupees / 1000, 1) + 'K'
+  return '₹' + trim(rupees / 100000, 2) + 'L'
+}
+
 // Key is "YYYY-MM".
 export function totalsByMonth(payments: Payment[]): Map<string, number> {
   const paise = new Map<string, number>()

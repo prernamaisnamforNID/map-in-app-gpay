@@ -4,8 +4,6 @@ import type { Payment, Shop } from '../types'
 import { formatRupees, totalsByMonth } from '../utils/totals'
 import PaymentRow from './PaymentRow'
 
-// How much of the sheet shows when it is collapsed, in pixels.
-const PEEK_HEIGHT = 260
 // How far a drag must travel before it counts as a drag rather than a tap.
 const DRAG_THRESHOLD = 6
 // How far a drag must travel to switch state, even if released before the halfway point.
@@ -14,6 +12,7 @@ const SNAP_DISTANCE = 40
 interface Props {
   payments: Payment[]
   shopsById: Map<string, Shop>
+  peekHeight: number // how much of the sheet shows when collapsed, in pixels
 }
 
 interface MonthGroup {
@@ -47,7 +46,7 @@ function groupByMonth(payments: Payment[]): MonthGroup[] {
   return groups
 }
 
-export default function PaymentSheet({ payments, shopsById }: Props) {
+export default function PaymentSheet({ payments, shopsById, peekHeight }: Props) {
   const sheetRef = useRef<HTMLDivElement>(null)
   const [sheetHeight, setSheetHeight] = useState(0)
   const [expanded, setExpanded] = useState(false)
@@ -63,7 +62,7 @@ export default function PaymentSheet({ payments, shopsById }: Props) {
     return () => observer.disconnect()
   }, [])
 
-  const collapsedOffset = Math.max(0, sheetHeight - PEEK_HEIGHT)
+  const collapsedOffset = Math.max(0, sheetHeight - peekHeight)
   const restingOffset = expanded ? 0 : collapsedOffset
   const offset = dragOffset ?? restingOffset
 
@@ -121,7 +120,7 @@ export default function PaymentSheet({ payments, shopsById }: Props) {
       style={{
         transform: sheetHeight
           ? `translateY(${offset}px)`
-          : `translateY(calc(100% - ${PEEK_HEIGHT}px))`,
+          : `translateY(calc(100% - ${peekHeight}px))`,
       }}
       aria-label="Payments"
     >

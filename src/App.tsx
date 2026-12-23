@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import ConceptBadge from './components/ConceptBadge'
 import FilterChips from './components/FilterChips'
 import MapView from './components/MapView'
@@ -12,19 +12,34 @@ const shops = shopsData as Shop[]
 const payments = paymentsData as Payment[]
 const shopsById = new Map(shops.map((s) => [s.id, s]))
 
+// Height of the top area (search bar, chips and badge). The expanded list stops just below it.
+const HEADER_HEIGHT = 152
+// How much of the list shows when it is collapsed.
+const PEEK_HEIGHT = 260
+
 function App() {
   // Search does not filter yet; that comes in stage 4.
   const [query, setQuery] = useState('')
 
+  const layout = {
+    '--header-height': `${HEADER_HEIGHT}px`,
+    '--sheet-peek': `${PEEK_HEIGHT}px`,
+  } as CSSProperties
+
   return (
-    <div className="app">
-      <MapView />
+    <div className="app" style={layout}>
+      <MapView
+        shops={shops}
+        payments={payments}
+        topInset={HEADER_HEIGHT}
+        bottomInset={PEEK_HEIGHT}
+      />
       <div className="top-bar">
         <SearchBar value={query} onChange={setQuery} />
         <FilterChips />
         <ConceptBadge />
       </div>
-      <PaymentSheet payments={payments} shopsById={shopsById} />
+      <PaymentSheet payments={payments} shopsById={shopsById} peekHeight={PEEK_HEIGHT} />
     </div>
   )
 }

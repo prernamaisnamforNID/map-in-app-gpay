@@ -19,7 +19,6 @@
   --tap-size: 48px; /* minimum touch target */
   --radius-sheet: 28px;
   --radius-chip: 8px;
-
-  /* Top area: search bar, chips and badge. The expanded list stops just below it. */
-  --header-height: 152px;
+  --radius-pin: 16px;
+  /* --header-height and --sheet-peek are set from App.tsx so the map can use the same numbers. */
 }

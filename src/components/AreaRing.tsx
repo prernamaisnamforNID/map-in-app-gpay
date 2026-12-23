@@ -6,12 +6,15 @@ import { formatRupeesCompact } from '../utils/totals'
 const STROKE = 6
 
 interface Props {
+  name: string
   total: number
   byCategory: Record<CategoryId, number>
   size: number // diameter in pixels
+  selected: boolean
+  onSelect: () => void
 }
 
-export default function AreaRing({ total, byCategory, size }: Props) {
+export default function AreaRing({ name, total, byCategory, size, selected, onSelect }: Props) {
   const r = (size - STROKE) / 2
   const circumference = 2 * Math.PI * r
   // Each segment starts where the previous one ended.
@@ -24,7 +27,14 @@ export default function AreaRing({ total, byCategory, size }: Props) {
   }, [])
 
   return (
-    <div className="area-ring" style={{ width: size, height: size }}>
+    <button
+      type="button"
+      className={'area-ring' + (selected ? ' area-ring--selected' : '')}
+      style={{ width: size, height: size }}
+      aria-label={name}
+      aria-pressed={selected}
+      onClick={onSelect}
+    >
       <svg className="area-ring__svg" width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         {segments.map((s) => (
           <circle
@@ -41,6 +51,7 @@ export default function AreaRing({ total, byCategory, size }: Props) {
         ))}
       </svg>
       <span className="area-ring__total">{formatRupeesCompact(total)}</span>
-    </div>
+      {selected && <span className="area-ring__name">{name}</span>}
+    </button>
   )
 }

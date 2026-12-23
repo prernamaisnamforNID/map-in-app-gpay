@@ -1,6 +1,6 @@
 // The bottom sheet that lists payments by month. Drag or tap the handle to expand or collapse it.
-import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
-import type { Payment, Shop } from '../types'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import type { Payment, Selection, Shop } from '../types'
 import { formatRupees, totalsByMonth } from '../utils/totals'
 import PaymentRow from './PaymentRow'
 
@@ -10,9 +10,11 @@ const DRAG_THRESHOLD = 6
 const SNAP_DISTANCE = 40
 
 interface Props {
-  payments: Payment[]
+  payments: Payment[] // only the payments that match search and filters
   shopsById: Map<string, Shop>
   peekHeight: number // how much of the sheet shows when collapsed, in pixels
+  selection: Selection
+  onSelectPayment: (shopId: string) => void
 }
 
 interface MonthGroup {
@@ -46,8 +48,10 @@ function groupByMonth(payments: Payment[]): MonthGroup[] {
   return groups
 }
 
-export default function PaymentSheet({ payments, shopsById, peekHeight }: Props) {
-  const sheetRef = useRef<HTMLDivElement>(null)
+export default function PaymentSheet(props: Props) {
+  const { payments, shopsById, peekHeight, selection, onSelectPayment } = props
+  const sheetRef = useRef<HTMLElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const [sheetHeight, setSheetHeight] = useState(0)
   const [expanded, setExpanded] = useState(false)
   const [dragOffset, setDragOffset] = useState<number | null>(null)
@@ -61,6 +65,23 @@ export default function PaymentSheet({ payments, shopsById, peekHeight }: Props)
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
+
+  // New search results start from the top of the list.
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: 0 })
+  }, [payments])
+
+  // A pin tapped on the map scrolls the list to that shop's most recent payment.
+  const scrollShopId = selection?.kind === 'shop' && selection.from === 'map' ? selection.id : null
+  const scrollNonce = selection?.kind === 'shop' ? selection.nonce : 0
+  useEffect(() => {
+    const list = listRef.current
+    if (!list || !scrollShopId) return
+    const row = list.querySelector<HTMLElement>(`[data-shop-id="${scrollShopId}"]`)
+    if (!row) return
+    const top = list.scrollTop + row.getBoundingClientRect().top - list.getBoundingClientRect().top
+    list.scrollTo({ top: Math.max(0, top - 8), behavior: 'smooth' })
+  }, [scrollShopId, scrollNonce])
 
   const collapsedOffset = Math.max(0, sheetHeight - peekHeight)
   const restingOffset = expanded ? 0 : collapsedOffset
@@ -106,7 +127,14 @@ export default function PaymentSheet({ payments, shopsById, peekHeight }: Props)
     setExpanded((x) => !x)
   }
 
+  // Tapping a payment collapses the list so the map can show the shop.
+  function selectPayment(shopId: string) {
+    setExpanded(false)
+    onSelectPayment(shopId)
+  }
+
   const groups = groupByMonth(payments)
+  const highlightedShop = selection?.kind === 'shop' ? selection.id : null
   const className = [
     'sheet',
     expanded ? 'sheet--expanded' : '',
@@ -135,7 +163,8 @@ export default function PaymentSheet({ payments, shopsById, peekHeight }: Props)
         onPointerCancel={onPointerCancel}
         onClick={onClick}
       />
-      <div className="sheet__list">
+      <div ref={listRef} className="sheet__list">
+        {groups.length === 0 && <p className="sheet__empty">No results</p>}
         {groups.map((g) => (
           <section key={g.key} className="month-group">
             <header className="month-header">
@@ -148,7 +177,15 @@ export default function PaymentSheet({ payments, shopsById, peekHeight }: Props)
             <ul className="month-group__rows">
               {g.payments.map((p) => {
                 const shop = shopsById.get(p.shopId)
-                return shop ? <PaymentRow key={p.id} payment={p} shop={shop} /> : null
+                return shop ? (
+                  <PaymentRow
+                    key={p.id}
+                    payment={p}
+                    shop={shop}
+                    highlighted={shop.id === highlightedShop}
+                    onSelect={() => selectPayment(shop.id)}
+                  />
+                ) : null
               })}
             </ul>
           </section>

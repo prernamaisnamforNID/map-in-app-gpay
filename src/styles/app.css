@@ -70,9 +70,32 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
+  border: none;
   border-radius: 50%;
   background: var(--surface);
   box-shadow: var(--shadow-float);
+  cursor: pointer;
+}
+
+.area-ring--selected {
+  box-shadow: var(--shadow-selected);
+}
+
+/* Neighbourhood name, shown on the ring once it is tapped. */
+.area-ring__name {
+  position: absolute;
+  top: calc(100% - 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--on-surface);
+  color: var(--surface);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
 }
 
 .area-ring__svg {
@@ -99,10 +122,40 @@ input {
   gap: 4px;
   height: 32px;
   padding: 0 10px 0 4px;
+  border: none;
   background: var(--surface);
   border-radius: var(--radius-pin);
   box-shadow: var(--shadow-float);
   white-space: nowrap;
+  cursor: pointer;
+  transform-origin: 16px calc(100% + 6px); /* grow from the tail tip */
+}
+
+/* Invisible margin so the pin is easier to tap than it looks. */
+.shop-pin::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.shop-pin--selected {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px var(--pin-colour), var(--shadow-selected);
+}
+
+/* Shop name, shown beside the pin once it is selected. */
+.shop-pin__name {
+  position: absolute;
+  left: calc(100% + 6px);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--on-surface);
+  text-shadow:
+    0 0 3px var(--surface),
+    0 0 3px var(--surface),
+    0 0 3px var(--surface);
 }
 
 .shop-pin::after {
@@ -321,8 +374,30 @@ input {
   display: flex;
   align-items: flex-start;
   gap: 16px;
+  width: 100%;
   min-height: 72px;
   padding: 12px 24px;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.payment-row--highlighted {
+  background: var(--highlight);
+}
+
+.payment-row__name,
+.payment-row__date {
+  display: block;
+}
+
+.sheet__empty {
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  font-size: 16px;
+  color: var(--on-surface-variant);
 }
 
 .payment-row__avatar {

@@ -7,6 +7,8 @@ import CategoryIcon from './CategoryIcon'
 interface Props {
   payment: Payment
   shop: Shop
+  highlighted: boolean
+  onSelect: () => void
 }
 
 function formatDay(date: string) {
@@ -14,20 +16,26 @@ function formatDay(date: string) {
   return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })
 }
 
-export default function PaymentRow({ payment, shop }: Props) {
+export default function PaymentRow({ payment, shop, highlighted, onSelect }: Props) {
   return (
-    <li className="payment-row">
-      <span
-        className="payment-row__avatar"
-        style={{ background: CATEGORIES[shop.category].colour }}
+    <li data-shop-id={shop.id}>
+      <button
+        type="button"
+        className={'payment-row' + (highlighted ? ' payment-row--highlighted' : '')}
+        onClick={onSelect}
       >
-        <CategoryIcon category={shop.category} size={22} colour="#ffffff" />
-      </span>
-      <div className="payment-row__text">
-        <div className="payment-row__name">{shop.name}</div>
-        <div className="payment-row__date">{formatDay(payment.date)}</div>
-      </div>
-      <div className="payment-row__amount">{formatRupees(payment.amount)}</div>
+        <span
+          className="payment-row__avatar"
+          style={{ background: CATEGORIES[shop.category].colour }}
+        >
+          <CategoryIcon category={shop.category} size={22} colour="#ffffff" />
+        </span>
+        <span className="payment-row__text">
+          <span className="payment-row__name">{shop.name}</span>
+          <span className="payment-row__date">{formatDay(payment.date)}</span>
+        </span>
+        <span className="payment-row__amount">{formatRupees(payment.amount)}</span>
+      </button>
     </li>
   )
 }

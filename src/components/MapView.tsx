@@ -10,7 +10,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type { Payment, Shop } from '../types'
+import type { Payment, Selection, Shop } from '../types'
 import { totalsByNeighbourhood, totalsByShop } from '../utils/totals'
 import AreaRing from './AreaRing'
 import ShopPin from './ShopPin'
@@ -21,6 +21,8 @@ setWorkerUrl(maplibreWorkerUrl)
 
 // Zoom level where rings switch to pins (about when one neighbourhood fills the screen).
 const RING_TO_PIN_ZOOM = 13.5
+// Zoom used when a payment in the list moves the map to its shop.
+const SHOP_FOCUS_ZOOM = 15
 
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/positron'
 
@@ -30,32 +32,58 @@ const RING_MAX_SIZE = 72
 
 interface Props {
   shops: Shop[]
-  payments: Payment[]
+  payments: Payment[] // only the payments that match search and filters
   topInset: number // pixels covered by the search bar and chips
   bottomInset: number // pixels covered by the collapsed list
+  selection: Selection
+  onSelectArea: (name: string) => void
+  onSelectShop: (id: string) => void
+  onClearSelection: () => void
 }
 
 // Places any React content on the map at one point. MapLibre positions the outer
 // element, so all styling and transforms belong on the content inside it.
-function MapMarker({ map, lng, lat, children }: { map: MapLibreMap; lng: number; lat: number; children: ReactNode }) {
+function MapMarker(props: {
+  map: MapLibreMap
+  lng: number
+  lat: number
+  front: boolean
+  children: ReactNode
+}) {
+  const { map, lng, lat, front, children } = props
   const [element] = useState(() => {
     const el = document.createElement('div')
     el.className = 'map-marker'
     return el
   })
+  const markerRef = useRef<Marker | null>(null)
   useEffect(() => {
     const marker = new Marker({ element, anchor: 'center' }).setLngLat([lng, lat]).addTo(map)
+    markerRef.current = marker
     return () => {
+      markerRef.current = null
       marker.remove()
     }
   }, [map, element, lng, lat])
+  // Selected markers sit above the others. z-index does not affect MapLibre's positioning.
+  useEffect(() => {
+    const el = markerRef.current?.getElement()
+    if (el) el.style.zIndex = front ? '1' : ''
+  }, [front, map, lng, lat])
   return createPortal(children, element)
 }
 
-export default function MapView({ shops, payments, topInset, bottomInset }: Props) {
+export default function MapView(props: Props) {
+  const { shops, payments, topInset, bottomInset, selection } = props
   const containerRef = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [showPins, setShowPins] = useState(false)
+
+  // The map is created once; keep the latest "clear" handler in a ref for its click listener.
+  const onClearRef = useRef(props.onClearSelection)
+  useEffect(() => {
+    onClearRef.current = props.onClearSelection
+  })
 
   // Start with every neighbourhood in view, inside the space left by the top bar and list.
   const startBounds = useMemo(() => {
@@ -86,12 +114,35 @@ export default function MapView({ shops, payments, topInset, bottomInset }: Prop
     const updateMode = () => setShowPins(m.getZoom() >= RING_TO_PIN_ZOOM)
     m.on('zoom', updateMode)
     updateMode()
+
+    // Tapping an empty part of the map clears the selection. Taps on rings and pins
+    // also reach the map, so those are ignored here.
+    m.on('click', (e) => {
+      const target = e.originalEvent.target
+      if (target instanceof Element && target.closest('.map-marker')) return
+      onClearRef.current()
+    })
+
     setMap(m)
     return () => {
       setMap(null)
       m.remove()
     }
   }, [startBounds, topInset, bottomInset])
+
+  // A payment tapped in the list moves the map to its shop, close enough to show its pin.
+  const focusId = selection?.kind === 'shop' && selection.from === 'list' ? selection.id : null
+  const focusNonce = selection?.kind === 'shop' ? selection.nonce : 0
+  const focusShop = useMemo(() => shops.find((s) => s.id === focusId) ?? null, [shops, focusId])
+  useEffect(() => {
+    if (!map || !focusShop) return
+    map.easeTo({
+      center: [focusShop.lng, focusShop.lat],
+      zoom: Math.max(map.getZoom(), SHOP_FOCUS_ZOOM),
+      padding: { top: topInset, bottom: bottomInset, left: 0, right: 0 },
+      duration: 800,
+    })
+  }, [map, focusShop, focusNonce, topInset, bottomInset])
 
   const shopTotals = useMemo(() => totalsByShop(payments), [payments])
   const areaTotals = useMemo(() => totalsByNeighbourhood(shops, payments), [shops, payments])
@@ -118,21 +169,37 @@ export default function MapView({ shops, payments, topInset, bottomInset }: Prop
     [shops, shopTotals],
   )
 
+  const selectedArea = selection?.kind === 'area' ? selection.name : null
+  const selectedShop = selection?.kind === 'shop' ? selection.id : null
+
   return (
     <div className="map">
       <div ref={containerRef} className="map__canvas" />
       {map &&
         !showPins &&
         rings.map((r) => (
-          <MapMarker key={r.name} map={map} lng={r.lng} lat={r.lat}>
-            <AreaRing total={r.total} byCategory={r.byCategory} size={r.size} />
+          <MapMarker key={r.name} map={map} lng={r.lng} lat={r.lat} front={r.name === selectedArea}>
+            <AreaRing
+              name={r.name}
+              total={r.total}
+              byCategory={r.byCategory}
+              size={r.size}
+              selected={r.name === selectedArea}
+              onSelect={() => props.onSelectArea(r.name)}
+            />
           </MapMarker>
         ))}
       {map &&
         showPins &&
         pins.map((s) => (
-          <MapMarker key={s.id} map={map} lng={s.lng} lat={s.lat}>
-            <ShopPin category={s.category} total={shopTotals.get(s.id) ?? 0} />
+          <MapMarker key={s.id} map={map} lng={s.lng} lat={s.lat} front={s.id === selectedShop}>
+            <ShopPin
+              name={s.name}
+              category={s.category}
+              total={shopTotals.get(s.id) ?? 0}
+              selected={s.id === selectedShop}
+              onSelect={() => props.onSelectShop(s.id)}
+            />
           </MapMarker>
         ))}
     </div>

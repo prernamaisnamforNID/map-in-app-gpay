@@ -39,3 +39,10 @@ export interface Payment {
   status: PaymentStatus
   paymentMethod: string
 }
+
+// What is selected on the map or in the list. `nonce` changes on every tap, so tapping
+// the same thing again still scrolls the list or moves the map.
+export type Selection =
+  | { kind: 'area'; name: string }
+  | { kind: 'shop'; id: string; from: 'map' | 'list'; nonce: number }
+  | null

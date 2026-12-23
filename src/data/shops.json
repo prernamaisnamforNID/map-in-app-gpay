@@ -1,1 +1,27 @@
-[]
+[
+  { "id": "s01", "name": "Mango Leaf Cafe", "category": "food", "neighbourhood": "Indiranagar", "lat": 12.9784, "lng": 77.6408 },
+  { "id": "s02", "name": "Twelfth Main Bakes", "category": "food", "neighbourhood": "Indiranagar", "lat": 12.9705, "lng": 77.6389 },
+  { "id": "s03", "name": "Greenbasket Grocers", "category": "groceries", "neighbourhood": "Indiranagar", "lat": 12.9662, "lng": 77.6420 },
+  { "id": "s04", "name": "Wellday Pharmacy", "category": "health", "neighbourhood": "Indiranagar", "lat": 12.9741, "lng": 77.6449 },
+  { "id": "s05", "name": "Filter Kaapi Corner", "category": "food", "neighbourhood": "Koramangala", "lat": 12.9345, "lng": 77.6265 },
+  { "id": "s06", "name": "Banyan Bowl Kitchen", "category": "food", "neighbourhood": "Koramangala", "lat": 12.9371, "lng": 77.6188 },
+  { "id": "s07", "name": "Fresh Fields Mart", "category": "groceries", "neighbourhood": "Koramangala", "lat": 12.9325, "lng": 77.6230 },
+  { "id": "s08", "name": "Ring Road Fuel Point", "category": "travel", "neighbourhood": "Koramangala", "lat": 12.9290, "lng": 77.6275 },
+  { "id": "s09", "name": "Sector Seven Dosa House", "category": "food", "neighbourhood": "HSR Layout", "lat": 12.9125, "lng": 77.6385 },
+  { "id": "s10", "name": "Daily Needs Supermart", "category": "groceries", "neighbourhood": "HSR Layout", "lat": 12.9140, "lng": 77.6460 },
+  { "id": "s11", "name": "Lifeline Medicals", "category": "health", "neighbourhood": "HSR Layout", "lat": 12.9098, "lng": 77.6502 },
+  { "id": "s12", "name": "Lakeside Fuel Station", "category": "travel", "neighbourhood": "HSR Layout", "lat": 12.9195, "lng": 77.6440 },
+  { "id": "s13", "name": "Fourth Block Tiffins", "category": "food", "neighbourhood": "Jayanagar", "lat": 12.9285, "lng": 77.5835 },
+  { "id": "s14", "name": "Shanti Sweets and Snacks", "category": "food", "neighbourhood": "Jayanagar", "lat": 12.9310, "lng": 77.5798 },
+  { "id": "s15", "name": "Corner Provision Stores", "category": "groceries", "neighbourhood": "Jayanagar", "lat": 12.9268, "lng": 77.5860 },
+  { "id": "s16", "name": "Neem Tree Chemists", "category": "health", "neighbourhood": "Jayanagar", "lat": 12.9332, "lng": 77.5847 },
+  { "id": "s17", "name": "Eighth Cross Coffee", "category": "food", "neighbourhood": "Malleshwaram", "lat": 13.0040, "lng": 77.5698 },
+  { "id": "s18", "name": "Sampige Fresh Vegetables", "category": "groceries", "neighbourhood": "Malleshwaram", "lat": 13.0012, "lng": 77.5722 },
+  { "id": "s19", "name": "Temple Street Medicals", "category": "health", "neighbourhood": "Malleshwaram", "lat": 13.0060, "lng": 77.5690 },
+  { "id": "s20", "name": "Brew Lane Cafe", "category": "food", "neighbourhood": "Whitefield", "lat": 12.9725, "lng": 77.7485 },
+  { "id": "s21", "name": "Whitefield Super Bazaar", "category": "groceries", "neighbourhood": "Whitefield", "lat": 12.9680, "lng": 77.7515 },
+  { "id": "s22", "name": "Hope Farm Fuels", "category": "travel", "neighbourhood": "Whitefield", "lat": 12.9835, "lng": 77.7510 },
+  { "id": "s23", "name": "Second Phase Biryani House", "category": "food", "neighbourhood": "JP Nagar", "lat": 12.9105, "lng": 77.5885 },
+  { "id": "s24", "name": "Green Valley Organics", "category": "groceries", "neighbourhood": "JP Nagar", "lat": 12.9050, "lng": 77.5840 },
+  { "id": "s25", "name": "Puttenahalli Fuel Point", "category": "travel", "neighbourhood": "JP Nagar", "lat": 12.8975, "lng": 77.5870 }
+]

@@ -1,1 +1,25 @@
-/* Theme: colours, fonts and other design tokens. */
+/* Theme: colours, fonts and other design tokens. Category colours live in src/types.ts. */
+:root {
+  --font: Roboto, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --surface: #ffffff;
+  --surface-month: #f0f4f9;
+  --on-surface: #1f1f1f;
+  --on-surface-variant: #444746;
+  --outline: #747775;
+  --outline-variant: #c4c7c5;
+  --map-placeholder: #e8eaed;
+  --handle: #c4c7c5;
+  --badge-bg: rgba(31, 31, 31, 0.72);
+  --badge-text: #ffffff;
+
+  --shadow-float: 0 1px 3px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.12);
+  --shadow-sheet: 0 -1px 4px rgba(0, 0, 0, 0.12);
+
+  --tap-size: 48px; /* minimum touch target */
+  --radius-sheet: 28px;
+  --radius-chip: 8px;
+
+  /* Top area: search bar, chips and badge. The expanded list stops just below it. */
+  --header-height: 152px;
+}

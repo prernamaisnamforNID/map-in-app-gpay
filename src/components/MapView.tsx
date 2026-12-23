@@ -1,4 +1,4 @@
-// The main map that shows the area and shop pins.
+// The main map that shows the area rings and shop pins. Space only for now; the map comes in stage 3.
 export default function MapView() {
-  return null
+  return <div className="map" />
 }

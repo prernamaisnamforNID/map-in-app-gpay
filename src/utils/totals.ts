@@ -57,6 +57,18 @@ export function totalsByNeighbourhood(
   return result
 }
 
+// Shows rupees like Google Pay: "₹1,02,279.75", and no decimals for whole amounts ("₹902").
+export function formatRupees(rupees: number): string {
+  const whole = Number.isInteger(rupees)
+  return (
+    '₹' +
+    rupees.toLocaleString('en-IN', {
+      minimumFractionDigits: whole ? 0 : 2,
+      maximumFractionDigits: 2,
+    })
+  )
+}
+
 // Key is "YYYY-MM".
 export function totalsByMonth(payments: Payment[]): Map<string, number> {
   const paise = new Map<string, number>()

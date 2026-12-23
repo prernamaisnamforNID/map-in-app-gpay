@@ -18,6 +18,12 @@ Google Pay shows past payments as a list by date, with no map. It is hard to rem
 - Payments are grouped by neighbourhood name, not by distance on screen.
 - The shop totals in a neighbourhood add up to its ring.
 
+## Feature 2: Choose the period
+- The map opens on **This month**.
+- The Date filter offers **This month**, **Last 30 days** and **Last 90 days**, as in Google Pay.
+- The map and list always cover the same period, so the rings add up to the payments in the list.
+- A quiet month simply shows fewer rings.
+
 More features will be added here as they are decided.
 
 ## What the app includes
@@ -30,6 +36,7 @@ More features will be added here as they are decided.
 
 ## What it leaves out
 - Trip replay
+- Payments older than 90 days
 - Distance from me, or any location permission
 - Budgeting and financial advice
 - Changes to the payment flow
@@ -50,7 +57,9 @@ Food and cafes, Groceries and shopping, Health and pharmacy, Travel and fuel. Th
 
 ## Later
 - Google Pay wrap, with the map as its main focus
+- Deciding whether search should look beyond the chosen period
 
 ## Open questions
 - Does the teacher accept Maputnik instead of Mapbox Studio, which the assignment asks for?
-- How should the filter pop-ups look and work?
+- How should the Status, Payment method and Amount pop-ups look and work?
+- What counts as "today" in the app? The sample payments end on 23 December 2026, so "This month" would be empty from January.

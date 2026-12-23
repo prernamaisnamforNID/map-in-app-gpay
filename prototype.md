@@ -18,16 +18,17 @@ What is built and what is left. The product brief is in `design.md`. The look an
 | 5. Link between the map and the list | Done |
 | 6. Search by receiver name | Done |
 | 7. Publishing to GitHub Pages | Done |
-| 8. Filters | Not started: the buttons show but do nothing |
+| 8a. Date filter | Designed in Figma, ready to build |
+| 8b. Status, Payment method and Amount filters | Not designed yet |
 | 9. Custom map style in Maputnik | Not started: uses the standard Positron style |
 | 10. Testing on an Android phone | To do |
 
 ## Next steps
 
 ### Filters
-- Status, Payment method, Date and Amount.
-- They must change both the list and the map.
-- The look and behaviour of the pop-ups are not decided yet. Ask first.
+- Build the Date filter first. The details are in `docs/ui/DESIGN.md`.
+- Filters must change both the list and the map.
+- The Status, Payment method and Amount pop-ups are not designed yet. Ask first.
 
 ### Custom map style
 - Open the Positron style in Maputnik.

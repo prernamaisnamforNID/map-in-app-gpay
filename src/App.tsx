@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import ConceptBadge from './components/ConceptBadge'
+import DateFilter from './components/DateFilter'
 import FilterChips from './components/FilterChips'
 import MapView from './components/MapView'
 import PaymentSheet from './components/PaymentSheet'
@@ -8,6 +9,7 @@ import paymentsData from './data/payments.json'
 import shopsData from './data/shops.json'
 import type { Payment, Selection, Shop } from './types'
 import { filterPayments } from './utils/filters'
+import { DEFAULT_PERIOD, paymentsInPeriod, periodLabel, type PeriodId } from './utils/period'
 
 const shops = shopsData as Shop[]
 const payments = paymentsData as Payment[]
@@ -20,11 +22,25 @@ const PEEK_HEIGHT = 260
 
 function App() {
   const [query, setQuery] = useState('')
+  const [period, setPeriod] = useState<PeriodId>(DEFAULT_PERIOD)
+  const [dateFilterOpen, setDateFilterOpen] = useState(false)
   const [selection, setSelection] = useState<Selection>(null)
   const tapCount = useRef(0)
 
-  // Search (and later the filters) narrow both the list and the map.
-  const visiblePayments = useMemo(() => filterPayments(payments, shopsById, query), [query])
+  // The period and the search narrow both the list and the map.
+  const visiblePayments = useMemo(
+    () => filterPayments(paymentsInPeriod(payments, period), shopsById, query),
+    [period, query],
+  )
+
+  // A new period clears the selection, because the selected shop may not be in it.
+  function applyPeriod(next: PeriodId) {
+    if (next !== period) {
+      setPeriod(next)
+      setSelection(null)
+    }
+    setDateFilterOpen(false)
+  }
 
   function selectShop(id: string, from: 'map' | 'list') {
     tapCount.current += 1
@@ -50,7 +66,7 @@ function App() {
       />
       <div className="top-bar">
         <SearchBar value={query} onChange={setQuery} />
-        <FilterChips />
+        <FilterChips dateLabel={periodLabel(period)} onOpenDate={() => setDateFilterOpen(true)} />
         <ConceptBadge />
       </div>
       <PaymentSheet
@@ -60,6 +76,13 @@ function App() {
         selection={selection}
         onSelectPayment={(id) => selectShop(id, 'list')}
       />
+      {dateFilterOpen && (
+        <DateFilter
+          period={period}
+          onApply={applyPeriod}
+          onClose={() => setDateFilterOpen(false)}
+        />
+      )}
     </div>
   )
 }

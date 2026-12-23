@@ -27,6 +27,8 @@ Each category keeps the same colour and icon in the rings, pins and list. These 
 | Secondary text | `#444746` |
 | Filter outline | `#747775` |
 | Highlighted row | `#D3E3FD` |
+| Selected filter | `#D3E3FD` |
+| Main button and chosen option | `#0B57D0` |
 
 ## Type and spacing
 All sizes are in pixels.
@@ -40,9 +42,11 @@ All sizes are in pixels.
 
 ## Components
 - **Search bar:** rounded, fixed at the top.
-- **Filters:** Status, Payment method, Date and Amount. They change both the list and the map.
+- **Filters:** in this order: Date, Status, Payment method, Amount. They change both the list and the map.
+- **Date button:** always looks selected and shows the current period, such as "This month".
+- **Date pop-up:** slides up from the bottom over a dark overlay. It has a title, a close button, three choices (pick one), **Clear all** and **Apply**.
 - **Area ring:** total spent in the centre, with segments by category. Bigger totals make bigger rings, within a minimum and maximum size. The name appears only after tapping.
-- **Shop pin:** white bubble with the category icon and the total spent at that shop. The name appears only after tapping. Crowded pins may overlap.
+- **Shop pin:** white bubble with the category icon and the total spent at that shop. The name appears only after tapping. Crowded pins may overlap. The arrow is joined to the bubble, and both share one shadow.
 - **Payment list:** expandable and grouped by month. Each row shows one payment: receiver, date and amount.
 - **Badge:** "Concept Prototype, not affiliated with Google".
 
@@ -52,6 +56,10 @@ All sizes are in pixels.
 - Tap a ring: show its name.
 - Tap a pin: show its name and highlight its payments in the list.
 - Tap a payment: move the map to that shop.
+- Tap the Date button: open the Date pop-up.
+- Apply: update the rings, pins and list, then close.
+- Clear all: go back to This month.
+- Close: keep the current period.
 
 ## Map style
 - Light base, starting from OpenFreeMap's Positron style.
@@ -66,10 +74,15 @@ All sizes are in pixels.
 Do not build these until asked:
 - Fixing the overlapping rings around Koramangala
 - A message when the map can't load
+- Long shop names that run off the screen
+- Whether search should look beyond the chosen period
 
 ## Still to decide
 Ask before building:
-- How the filter pop-ups look and work
+- How the Status, Payment method and Amount pop-ups look and work
+- What counts as "today" in the app
 
 ## Figma reference
 [Map in App - Designs](https://www.figma.com/design/qWKBeXyw4kzvtmTEBojR0H/Map-in-App---Designs?node-id=8-396). Use the components with **Colours = B**.
+
+Date filter screens: [Map opens, Date filter, Last 90 days, Zoomed in](https://www.figma.com/design/qWKBeXyw4kzvtmTEBojR0H/Map-in-App---Designs?node-id=13-277)

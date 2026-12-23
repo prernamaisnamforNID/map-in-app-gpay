@@ -11,6 +11,7 @@ const SNAP_DISTANCE = 40
 
 interface Props {
   payments: Payment[] // only the payments that match search and filters
+  areaName?: string | null // set when a ring is tapped: the list shows only this neighbourhood
   shopsById: Map<string, Shop>
   peekHeight: number // how much of the sheet shows when collapsed, in pixels
   selection: Selection
@@ -49,7 +50,7 @@ function groupByMonth(payments: Payment[]): MonthGroup[] {
 }
 
 export default function PaymentSheet(props: Props) {
-  const { payments, shopsById, peekHeight, selection, onSelectPayment } = props
+  const { payments, areaName, shopsById, peekHeight, selection, onSelectPayment } = props
   const sheetRef = useRef<HTMLElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const [sheetHeight, setSheetHeight] = useState(0)
@@ -168,10 +169,18 @@ export default function PaymentSheet(props: Props) {
         {groups.map((g) => (
           <section key={g.key} className="month-group">
             <header className="month-header">
-              <div>
-                <div className="month-header__year">{g.year}</div>
-                <div className="month-header__month">{g.month}</div>
-              </div>
+              {areaName ? (
+                // One neighbourhood: small month and year, large neighbourhood name.
+                <div>
+                  <div className="month-header__year">{`${g.month} ${g.year}`}</div>
+                  <div className="month-header__month">{areaName}</div>
+                </div>
+              ) : (
+                <div>
+                  <div className="month-header__year">{g.year}</div>
+                  <div className="month-header__month">{g.month}</div>
+                </div>
+              )}
               <div className="month-header__total">{formatRupees(g.total)}</div>
             </header>
             <ul className="month-group__rows">

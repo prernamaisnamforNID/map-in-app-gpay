@@ -23,10 +23,13 @@ export default function ShopPin({ name, category, total, selected, onSelect }: P
       aria-pressed={selected}
       onClick={onSelect}
     >
-      <span className="shop-pin__icon" style={{ background: colour }}>
-        <CategoryIcon category={category} size={14} colour="#ffffff" />
+      {/* Bubble and arrow are one shape, so they share one shadow and outline. */}
+      <span className="shop-pin__bubble">
+        <span className="shop-pin__icon" style={{ background: colour }}>
+          <CategoryIcon category={category} size={14} colour="#ffffff" />
+        </span>
+        <span className="shop-pin__total">{formatRupees(total)}</span>
       </span>
-      <span className="shop-pin__total">{formatRupees(total)}</span>
       {selected && <span className="shop-pin__name">{name}</span>}
     </button>
   )

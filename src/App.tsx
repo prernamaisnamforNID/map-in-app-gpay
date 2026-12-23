@@ -8,7 +8,7 @@ import SearchBar from './components/SearchBar'
 import paymentsData from './data/payments.json'
 import shopsData from './data/shops.json'
 import type { Payment, Selection, Shop } from './types'
-import { filterPayments } from './utils/filters'
+import { filterPayments, paymentsInNeighbourhood } from './utils/filters'
 import { DEFAULT_PERIOD, paymentsInPeriod, periodLabel, type PeriodId } from './utils/period'
 
 const shops = shopsData as Shop[]
@@ -25,6 +25,9 @@ function App() {
   const [period, setPeriod] = useState<PeriodId>(DEFAULT_PERIOD)
   const [dateFilterOpen, setDateFilterOpen] = useState(false)
   const [selection, setSelection] = useState<Selection>(null)
+  // The neighbourhood whose ring was tapped. The list shows only its payments, and its
+  // ring stays selected, even after a payment in that list is tapped.
+  const [listArea, setListArea] = useState<string | null>(null)
   const tapCount = useRef(0)
 
   // The period and the search narrow both the list and the map.
@@ -33,18 +36,36 @@ function App() {
     [period, query],
   )
 
+  // The list can be narrowed further to one neighbourhood; the map keeps every ring.
+  const listPayments = useMemo(
+    () => (listArea ? paymentsInNeighbourhood(visiblePayments, shopsById, listArea) : visiblePayments),
+    [visiblePayments, listArea],
+  )
+
+  function clearSelection() {
+    setSelection(null)
+    setListArea(null)
+  }
+
   // A new period clears the selection, because the selected shop may not be in it.
   function applyPeriod(next: PeriodId) {
     if (next !== period) {
       setPeriod(next)
-      setSelection(null)
+      clearSelection()
     }
     setDateFilterOpen(false)
+  }
+
+  function selectArea(name: string) {
+    setSelection({ kind: 'area', name })
+    setListArea(name)
   }
 
   function selectShop(id: string, from: 'map' | 'list') {
     tapCount.current += 1
     setSelection({ kind: 'shop', id, from, nonce: tapCount.current })
+    // A pin tapped on the map goes back to the full list; a payment tapped in the list keeps it.
+    if (from === 'map') setListArea(null)
   }
 
   const layout = {
@@ -60,9 +81,10 @@ function App() {
         topInset={HEADER_HEIGHT}
         bottomInset={PEEK_HEIGHT}
         selection={selection}
-        onSelectArea={(name) => setSelection({ kind: 'area', name })}
+        selectedArea={listArea}
+        onSelectArea={selectArea}
         onSelectShop={(id) => selectShop(id, 'map')}
-        onClearSelection={() => setSelection(null)}
+        onClearSelection={clearSelection}
       />
       <div className="top-bar">
         <SearchBar value={query} onChange={setQuery} />
@@ -70,7 +92,8 @@ function App() {
         <ConceptBadge />
       </div>
       <PaymentSheet
-        payments={visiblePayments}
+        payments={listPayments}
+        areaName={listArea}
         shopsById={shopsById}
         peekHeight={PEEK_HEIGHT}
         selection={selection}

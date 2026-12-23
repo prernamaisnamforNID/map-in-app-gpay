@@ -112,23 +112,70 @@ input {
   white-space: nowrap;
 }
 
-/* Shop pin: white bubble whose tail tip sits on the shop's location, under the icon. */
+/* Shop pin: a white bubble with an arrow whose tip sits on the shop's location.
+   The button only positions the pin; the bubble draws it.
+   The arrow is centred 24px from the bubble's left edge: on the flat part of the bottom edge,
+   clear of the 16px rounded corner, so it joins the bubble cleanly. */
 .shop-pin {
   position: absolute;
-  left: -16px;
-  bottom: 6px;
+  left: -24px; /* puts the arrow tip on the location horizontally */
+  bottom: 7px; /* the arrow reaches 7px below the bubble, so its tip lands on the location */
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transform-origin: 24px calc(100% + 7px); /* grow from the arrow tip */
+}
+
+/* The 2px border is white normally and the category colour when selected, so the size never
+   changes. drop-shadow follows the outline of bubble and arrow together: one shared shadow. */
+.shop-pin__bubble {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
   height: 32px;
-  padding: 0 10px 0 4px;
-  border: none;
-  background: var(--surface);
+  padding: 0 8px 0 2px;
+  border: 2px solid var(--surface);
   border-radius: var(--radius-pin);
-  box-shadow: var(--shadow-float);
-  white-space: nowrap;
-  cursor: pointer;
-  transform-origin: 16px calc(100% + 6px); /* grow from the tail tip */
+  background: var(--surface);
+  filter: var(--shadow-pin);
+}
+
+/* Arrow, outer layer: in the border colour, so the outline runs around the arrow too.
+   It is 3px deeper than the inner layer, which makes its outline about 2px, like the bubble's. */
+.shop-pin__bubble::before {
+  content: '';
+  position: absolute;
+  top: 100%; /* starts on the bubble's bottom border, so there is no gap */
+  left: 13px; /* centred 24px from the bubble's outer left edge (2px border + 13px + 9px) */
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-top: 9px solid var(--surface);
+}
+
+/* Arrow, inner layer: white, and covers the bubble's border where the arrow joins it.
+   It starts 1px inside the bubble so no hairline shows at the joint; its edges and tip are
+   where a 6px triangle starting on the border would put them. */
+.shop-pin__bubble::after {
+  content: '';
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 15px; /* same centre: 2px border + 15px + 7px = 24px */
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 7px solid var(--surface);
+}
+
+.shop-pin--selected .shop-pin__bubble {
+  border-color: var(--pin-colour);
+  filter: var(--shadow-pin-selected);
+}
+
+.shop-pin--selected .shop-pin__bubble::before {
+  border-top-color: var(--pin-colour);
 }
 
 /* Invisible margin so the pin is easier to tap than it looks. */
@@ -140,7 +187,6 @@ input {
 
 .shop-pin--selected {
   transform: scale(1.12);
-  box-shadow: 0 0 0 2px var(--pin-colour), var(--shadow-selected);
 }
 
 /* Shop name, shown beside the pin once it is selected. */
@@ -156,16 +202,6 @@ input {
     0 0 3px var(--surface),
     0 0 3px var(--surface),
     0 0 3px var(--surface);
-}
-
-.shop-pin::after {
-  content: '';
-  position: absolute;
-  left: 10px;
-  bottom: -6px;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-top: 6px solid var(--surface);
 }
 
 .shop-pin__icon {

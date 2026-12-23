@@ -36,6 +36,7 @@ interface Props {
   topInset: number // pixels covered by the search bar and chips
   bottomInset: number // pixels covered by the collapsed list
   selection: Selection
+  selectedArea: string | null // the ring that is selected (the neighbourhood the list shows)
   onSelectArea: (name: string) => void
   onSelectShop: (id: string) => void
   onClearSelection: () => void
@@ -74,7 +75,7 @@ function MapMarker(props: {
 }
 
 export default function MapView(props: Props) {
-  const { shops, payments, topInset, bottomInset, selection } = props
+  const { shops, payments, topInset, bottomInset, selection, selectedArea } = props
   const containerRef = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [showPins, setShowPins] = useState(false)
@@ -169,7 +170,6 @@ export default function MapView(props: Props) {
     [shops, shopTotals],
   )
 
-  const selectedArea = selection?.kind === 'area' ? selection.name : null
   const selectedShop = selection?.kind === 'shop' ? selection.id : null
 
   return (

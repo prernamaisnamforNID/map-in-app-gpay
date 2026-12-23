@@ -10,3 +10,12 @@ export function filterPayments(
   if (!q) return payments
   return payments.filter((p) => shopsById.get(p.shopId)?.name.toLowerCase().includes(q))
 }
+
+// Only the payments made at shops in one neighbourhood.
+export function paymentsInNeighbourhood(
+  payments: Payment[],
+  shopsById: Map<string, Shop>,
+  neighbourhood: string,
+): Payment[] {
+  return payments.filter((p) => shopsById.get(p.shopId)?.neighbourhood === neighbourhood)
+}

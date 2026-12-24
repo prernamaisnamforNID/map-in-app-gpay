@@ -6,12 +6,15 @@ import FilterChips from './components/FilterChips'
 import MapView, { type Camera, type MapApi } from './components/MapView'
 import PaymentDetails from './components/PaymentDetails'
 import PaymentSheet from './components/PaymentSheet'
+import Scrapbook from './components/Scrapbook'
 import SearchBar from './components/SearchBar'
 import SearchScreen from './components/SearchScreen'
 import paymentsData from './data/payments.json'
 import shopsData from './data/shops.json'
 import { CATEGORIES, CATEGORY_IDS, type CategoryId, type Payment, type Selection, type Shop } from './types'
+import { formatDay } from './utils/dates'
 import { paymentsInCategories, paymentsInNeighbourhood } from './utils/filters'
+import { emptyMemory, loadMemories, storeMemories, type Memory } from './utils/memories'
 import { DEFAULT_PERIOD, paymentsInPeriod, periodLabel, type PeriodId } from './utils/period'
 
 const shops = shopsData as Shop[]
@@ -69,6 +72,9 @@ function App() {
   const [details, setDetails] = useState<Details | null>(null)
   const [detailsExpanded, setDetailsExpanded] = useState(true)
   const mapApi = useRef<MapApi>(null)
+  // Saved memories by payment id, and the payment whose scrapbook is open.
+  const [memories, setMemories] = useState<Record<string, Memory>>(loadMemories)
+  const [scrapbookFor, setScrapbookFor] = useState<string | null>(null)
 
   // The period and the categories narrow both the list and the map, and the search screen.
   const visiblePayments = useMemo(
@@ -82,6 +88,32 @@ function App() {
     if (listArea) return paymentsInNeighbourhood(visiblePayments, shopsById, listArea)
     return visiblePayments
   }, [visiblePayments, listArea, listShop])
+
+  // Each pin shows the newest memory among the shop's payments in the chosen period.
+  const pinMemories = useMemo(() => {
+    const byShop = new Map<string, Memory>()
+    const newestFirst = [...visiblePayments].sort((a, b) =>
+      `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`),
+    )
+    for (const p of newestFirst) {
+      const memory = memories[p.id]
+      if (memory && !byShop.has(p.shopId)) byShop.set(p.shopId, memory)
+    }
+    return byShop
+  }, [visiblePayments, memories])
+
+  // Saving returns to the payment's details, and keeps its pin and new photos in view.
+  function saveMemory(memory: Memory) {
+    const next = { ...memories, [memory.paymentId]: memory }
+    setMemories(next)
+    storeMemories(next)
+    setScrapbookFor(null)
+    const shopId = paymentsById.get(memory.paymentId)?.shopId
+    // Wait a frame so the map knows this pin now has photos.
+    if (shopId && details) {
+      requestAnimationFrame(() => mapApi.current?.focusShop(shopId, detailsExpanded ? DETAILS_HEIGHT : PEEK_HEIGHT))
+    }
+  }
 
   // Back to the full list: nothing selected and no details.
   function clearSelection() {
@@ -188,6 +220,8 @@ function App() {
   const shownPayment = details ? paymentsById.get(details.history[details.history.length - 1]) : undefined
   const shownShop = shownPayment ? shopsById.get(shownPayment.shopId) : undefined
   const detailsUp = details !== null && detailsExpanded
+  const scrapbookPayment = scrapbookFor ? paymentsById.get(scrapbookFor) : undefined
+  const scrapbookShop = scrapbookPayment ? shopsById.get(scrapbookPayment.shopId) : undefined
 
   const searchText = searchedArea !== null && searchedArea === listArea ? searchedArea : ''
   const categoryLabel =
@@ -212,6 +246,7 @@ function App() {
         selection={selection}
         selectedArea={listArea}
         legendAllowed={details ? !detailsExpanded : !sheetExpanded}
+        pinMemories={pinMemories}
         onSelectArea={selectArea}
         onSelectShop={selectShopPin}
         onClearSelection={clearSelection}
@@ -243,6 +278,8 @@ function App() {
               shop={shownShop}
               pastPayments={pastPaymentsFor(shownPayment)}
               onSelectPast={openPastPayment}
+              memory={memories[shownPayment.id]}
+              onOpenMemory={() => setScrapbookFor(shownPayment.id)}
             />
           ) : null
         }
@@ -254,6 +291,14 @@ function App() {
       )}
       {openPopup === 'category' && (
         <CategoryFilter categories={categories} onApply={applyCategories} onClose={() => setOpenPopup(null)} />
+      )}
+      {scrapbookPayment && scrapbookShop && (
+        <Scrapbook
+          memory={memories[scrapbookPayment.id] ?? emptyMemory(scrapbookPayment.id)}
+          title={`${scrapbookShop.name}, ${formatDay(scrapbookPayment.date)}`}
+          onClose={() => setScrapbookFor(null)}
+          onSave={saveMemory}
+        />
       )}
       {searchOpen && (
         <SearchScreen

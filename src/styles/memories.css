@@ -1,0 +1,737 @@
+/* Payment memories: the scrapbook, the memory in the payment details, and the photos on a pin.
+   Surfaces, buttons and text follow the rest of the app; only the photos, note, tape and
+   handwriting are playful. Sizes and positions come from Figma screens 33 and 43 to 48. */
+
+/* Caveat, for the sticky note only. The file is part of the project, not loaded from elsewhere. */
+@font-face {
+  font-family: Caveat;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/caveat-bold-latin.woff2') format('woff2');
+}
+
+/* ---------- Shared pieces ---------- */
+
+.photo-card {
+  box-sizing: border-box;
+  padding: var(--card-padding, 6px);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-photo);
+  user-select: none;
+}
+
+.photo-card__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--photo-radius, 8px);
+  pointer-events: none;
+}
+
+.photo-card--fill {
+  width: 100%;
+  height: 100%;
+}
+
+.photo-card--lifted {
+  box-shadow: var(--shadow-photo-lifted);
+}
+
+.sticky-note {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.22));
+}
+
+/* Tape across the top edge. */
+.sticky-note__tape {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 34%;
+  height: var(--tape-height, 18px);
+  border-radius: 1px;
+  background: var(--tape);
+  transform: translate(-50%, -50%) rotate(-3deg);
+}
+
+.sticky-note__text {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-note);
+  font-weight: 700;
+  line-height: 1.08;
+  color: var(--note-ink);
+  overflow-wrap: break-word;
+}
+
+.sticky-note__text--placeholder {
+  color: var(--note-placeholder);
+}
+
+/* ---------- Scrapbook ---------- */
+
+.scrapbook {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  background: var(--surface);
+  animation: scrapbook-in 200ms ease-out;
+}
+
+@keyframes scrapbook-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.scrapbook__bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 16px 0 4px;
+}
+
+.scrapbook__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.scrapbook__title {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 24px;
+}
+
+.scrapbook__save {
+  position: relative;
+  height: 36px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 18px;
+  background: var(--main);
+  color: var(--surface);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+/* A larger, invisible tap area. */
+.scrapbook__save::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+
+.scrapbook__save:disabled {
+  background: var(--disabled-bg);
+  color: var(--disabled-text);
+  cursor: default;
+}
+
+/* The dotted board. While choosing photos the panel covers its lower part. */
+.scrapbook__board {
+  position: absolute;
+  top: 60px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  background-color: var(--surface-month);
+  background-image: radial-gradient(circle, var(--board-dot) 1px, transparent 1.3px);
+  background-size: 20px 20px;
+  background-position: 6px 3px;
+}
+
+.scrapbook--finished .scrapbook__board {
+  bottom: 224px;
+}
+
+/* While writing, the board fills the screen down to the keyboard. */
+.scrapbook--writing .scrapbook__board {
+  bottom: 0;
+}
+
+.scrapbook__label {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+/* Everything on the board is placed on a 390px wide stage, centred on wider screens. */
+.scrapbook__stage {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 390px;
+  margin-left: -195px;
+}
+
+.scrapbook__item {
+  position: absolute;
+  transition:
+    left 250ms ease,
+    top 250ms ease,
+    width 250ms ease,
+    height 250ms ease,
+    transform 250ms ease;
+}
+
+/* An empty spot for a photo. */
+.scrapbook__spot {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.5px dashed var(--spot-outline);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+.scrapbook__add {
+  width: 28px;
+  height: 28px;
+  background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+/* The nearest empty spot while a photo is dragged. */
+.scrapbook__spot--target {
+  border: 2px dashed var(--main);
+  background: var(--highlight);
+  color: var(--main);
+}
+
+.scrapbook__note-button {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+/* Small note while choosing photos (132 x 104). */
+.sticky-note--small {
+  --tape-height: 17.6px;
+}
+
+.sticky-note--small .sticky-note__text {
+  max-height: 100%;
+  padding: 15px 12px 0;
+  font-size: 22px;
+  text-align: left;
+}
+
+/* Note in the finished layout (196 x 148). */
+.sticky-note--board {
+  --tape-height: 24px;
+}
+
+.sticky-note--board .sticky-note__text {
+  max-height: 100%;
+  padding: 20px 16px 0;
+  font-size: 29px;
+}
+
+.photo-card--board {
+  --card-padding: 6px;
+}
+
+.scrapbook--finished .photo-card--board {
+  --card-padding: 7px;
+}
+
+/* Photos and the note can be moved in the finished layout. */
+.scrapbook__movable {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.scrapbook__movable--moving {
+  z-index: 5;
+  cursor: grabbing;
+  transition: none;
+}
+
+.scrapbook__hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 20px;
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+.scrapbook__footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 224px;
+  padding: 24px 20px 0;
+}
+
+.scrapbook__actions {
+  display: flex;
+  gap: 12px;
+}
+
+.scrapbook__action {
+  height: 44px;
+  border-radius: 22px;
+}
+
+.scrapbook__private {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+/* Writing on the note: the board dims and the note grows, with the colours below it. */
+.scrapbook__note-editor {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 16px;
+  background: rgba(240, 244, 249, 0.45);
+}
+
+.scrapbook__note-area {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 40px;
+}
+
+.sticky-note--editing {
+  --tape-height: 27px;
+  flex: none;
+  width: 232px;
+  height: 176px;
+  transform: rotate(-2deg);
+  animation: note-grow 200ms ease-out;
+}
+
+@keyframes note-grow {
+  from {
+    transform: rotate(-4deg) scale(0.6);
+  }
+}
+
+.sticky-note__input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 24px 18px 0;
+  border: none;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  font-family: var(--font-note);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.08;
+  color: var(--note-ink);
+  caret-color: var(--main);
+}
+
+.sticky-note__input::placeholder {
+  color: var(--note-placeholder);
+  opacity: 1;
+}
+
+.note-colours {
+  flex: none;
+  display: flex;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.note-colours__option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.note-colours__option span {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 50%;
+}
+
+.note-colours__option[aria-checked='true'] span {
+  border: 2.5px solid var(--main);
+}
+
+/* "Your photos": slides up from the bottom while choosing photos. */
+.photo-panel {
+  position: absolute;
+  top: 440px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--surface);
+  box-shadow: var(--shadow-sheet);
+  transform: translateY(calc(100% + 8px));
+  transition: transform 250ms ease;
+}
+
+.photo-panel--open {
+  transform: none;
+}
+
+.photo-panel__handle {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 96px;
+  height: 28px;
+  margin-left: -48px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.photo-panel__handle::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: 32px;
+  width: 32px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--handle);
+}
+
+.photo-panel__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 26px 16px 12px;
+}
+
+.photo-panel__title,
+.photo-panel__hint,
+.photo-panel__count {
+  margin: 0;
+}
+
+.photo-panel__title {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.photo-panel__hint {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+.photo-panel__count {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--main);
+}
+
+/* The grid scrolls; on touch a hold starts a drag instead. */
+.photo-panel__grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-content: start;
+  gap: 3.5px;
+  margin: 0;
+  padding: 0 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.photo-panel__photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.photo-panel__photo > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.photo-panel__photo--used {
+  cursor: pointer;
+}
+
+.photo-panel__photo--used > img {
+  opacity: 0.55;
+}
+
+.photo-panel__photo[aria-disabled='true'] {
+  cursor: default;
+}
+
+.photo-panel__tick {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--main);
+}
+
+/* The photo being dragged: lifted, tilted and under the finger or mouse. */
+.drag-photo {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.drag-photo--returning {
+  transition:
+    left 200ms ease,
+    top 200ms ease,
+    width 200ms ease,
+    height 200ms ease,
+    transform 200ms ease;
+}
+
+/* ---------- Payment details ---------- */
+
+.details__memory {
+  border-top: 1px solid var(--divider);
+}
+
+.details__memory--invite {
+  padding: 12px 20px;
+}
+
+.memory-invite {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 12px;
+  background: var(--surface-month);
+  text-align: left;
+  cursor: pointer;
+}
+
+.memory-invite__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.memory-invite__title {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--main);
+}
+
+.memory-invite__hint {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+/* The saved scrapbook: a strip of the board. Tapping it opens the scrapbook. */
+.memory-strip {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 176px;
+  padding: 0;
+  border: none;
+  overflow: hidden;
+  background-color: var(--surface-month);
+  background-image: radial-gradient(circle, var(--board-dot) 1px, transparent 1.3px);
+  background-size: 20px 20px;
+  background-position: 6px 1px;
+  cursor: pointer;
+}
+
+.memory-strip__stage {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 390px;
+  margin-left: -195px;
+}
+
+.photo-card--strip {
+  --card-padding: 5px;
+  position: absolute;
+}
+
+.sticky-note--strip {
+  --tape-height: 14px;
+  position: absolute;
+}
+
+.sticky-note--strip .sticky-note__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  padding: 12px 10px 0;
+  font-size: 18px;
+  text-align: left;
+}
+
+/* ---------- Map pin ---------- */
+
+/* Photos stacked above the pin's top edge. Positions are from the shop's location, so the pin
+   and its pointer stay exactly where they were. */
+.pin-memory {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.photo-card--pin {
+  --card-padding: 4px;
+  --photo-radius: 9px;
+  position: absolute;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+.pin-memory__note {
+  position: absolute;
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+/* Three pencil lines on the tiny note. */
+.pin-memory__note span {
+  position: absolute;
+  left: 7px;
+  width: 28px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(60, 49, 0, 0.55);
+}
+
+.pin-memory__note span:nth-child(1) {
+  top: 9px;
+}
+
+.pin-memory__note span:nth-child(2) {
+  top: 16px;
+}
+
+.pin-memory__note span:nth-child(3) {
+  top: 23px;
+  width: 16px;
+}
+
+/* ---------- Reduce motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .scrapbook,
+  .sticky-note--editing {
+    animation: none;
+  }
+
+  .scrapbook__item,
+  .photo-panel,
+  .drag-photo--returning {
+    transition: none;
+  }
+}

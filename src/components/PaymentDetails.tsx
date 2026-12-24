@@ -1,21 +1,26 @@
 // Full details of one payment, shown in the bottom sheet in place of the list.
 // The back arrow belongs to the sheet, so it stays in place while the details scroll.
+import cameraIcon from '../assets/camera-icon.svg'
 import completedIcon from '../assets/completed-icon.svg'
 import havingIssuesIcon from '../assets/having-issues-icon.svg'
 import shareIcon from '../assets/share-icon.svg'
 import { CATEGORIES, type Payment, type Shop } from '../types'
 import { formatDateTime, formatDay } from '../utils/dates'
+import type { Memory } from '../utils/memories'
 import { formatRupees } from '../utils/totals'
 import CategoryIcon from './CategoryIcon'
+import { MemoryStrip } from './MemoryPreview'
 
 interface Props {
   payment: Payment
   shop: Shop
   pastPayments: Payment[] // earlier payments at the same shop, newest first, from any date
   onSelectPast: (paymentId: string) => void
+  memory: Memory | undefined // the saved memory, if there is one
+  onOpenMemory: () => void
 }
 
-export default function PaymentDetails({ payment, shop, pastPayments, onSelectPast }: Props) {
+export default function PaymentDetails({ payment, shop, pastPayments, onSelectPast, memory, onOpenMemory }: Props) {
   const rows: [string, string][] = [
     ['Date and time', formatDateTime(payment.date, payment.time)],
     ['Area', `${shop.neighbourhood}, Bengaluru`],
@@ -37,6 +42,23 @@ export default function PaymentDetails({ payment, shop, pastPayments, onSelectPa
           {payment.status}
         </p>
       </div>
+
+      {/* The saved scrapbook, or an invitation to add one. */}
+      {memory ? (
+        <div className="details__memory">
+          <MemoryStrip memory={memory} onOpen={onOpenMemory} />
+        </div>
+      ) : (
+        <div className="details__memory details__memory--invite">
+          <button type="button" className="memory-invite" onClick={onOpenMemory}>
+            <img src={cameraIcon} width="24" height="24" alt="" />
+            <span className="memory-invite__text">
+              <span className="memory-invite__title">Add a memory</span>
+              <span className="memory-invite__hint">A photo, receipt or note. Only you can see it.</span>
+            </span>
+          </button>
+        </div>
+      )}
 
       <dl className="details__section">
         {rows.map(([label, value]) => (

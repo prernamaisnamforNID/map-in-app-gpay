@@ -30,6 +30,18 @@
   --radius-pin: 16px;
   --credit-height: 26px; /* room for the map credit, so the legend sits just above it */
 
+  /* Payment memories (src/styles/memories.css): only the photos, note, tape and handwriting are playful. */
+  --font-note: Caveat, 'Segoe Print', cursive;
+  --board-dot: #d5dce6;
+  --spot-outline: #a8acb1;
+  --note-ink: #3c3100;
+  --note-placeholder: #7a6420;
+  --tape: rgba(255, 255, 255, 0.7);
+  --disabled-bg: rgba(31, 31, 31, 0.12);
+  --disabled-text: rgba(31, 31, 31, 0.38);
+  --shadow-photo: 0 2px 3px rgba(0, 0, 0, 0.22);
+  --shadow-photo-lifted: 0 10px 9px rgba(0, 0, 0, 0.35);
+
   /* Desktop page only (src/styles/desktop.css). */
   --desktop-bg: #e8eaed;
   --preview-bg: #f1f1ef; /* behind the map style previews */

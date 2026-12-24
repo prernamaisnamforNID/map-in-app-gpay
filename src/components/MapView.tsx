@@ -12,9 +12,11 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import type { Payment, Selection, Shop } from '../types'
+import type { Memory } from '../utils/memories'
 import { totalsByNeighbourhood, totalsByShop } from '../utils/totals'
 import AreaRing from './AreaRing'
 import CategoryLegend from './CategoryLegend'
+import { PinMemory } from './MemoryPreview'
 import ShopPin from './ShopPin'
 
 // MapLibre looks for its worker next to its own file, which Vite moves when bundling.
@@ -27,6 +29,8 @@ const RING_TO_PIN_ZOOM = 13.5
 const SHOP_FOCUS_ZOOM = 15
 // Room kept below the top bar for the pin and its name, so the pin sits just above the sheet.
 const PIN_ROOM = 72
+// A pin with memory photos above it is much taller, so it needs more room to clear the top bar.
+const MEMORY_PIN_ROOM = 100
 // Room kept on the right for the shop's name beside its pin, so the pin sits left of centre.
 const NAME_ROOM = 80
 
@@ -60,6 +64,7 @@ interface Props {
   selection: Selection
   selectedArea: string | null // the ring that is selected (the neighbourhood the list shows)
   legendAllowed: boolean // false while the list is pulled up
+  pinMemories: Map<string, Memory> // shop id: the memory shown above its pin
   onSelectArea: (name: string) => void
   onSelectShop: (id: string) => void
   onClearSelection: () => void
@@ -98,7 +103,7 @@ function MapMarker(props: {
 }
 
 export default function MapView(props: Props) {
-  const { shops, payments, topInset, bottomInset, selection, selectedArea } = props
+  const { shops, payments, topInset, bottomInset, selection, selectedArea, pinMemories } = props
   const containerRef = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [showPins, setShowPins] = useState(false)
@@ -171,12 +176,17 @@ export default function MapView(props: Props) {
         map.easeTo({
           center: [shop.lng, shop.lat],
           zoom: Math.max(map.getZoom(), SHOP_FOCUS_ZOOM),
-          padding: { top: topInset + PIN_ROOM, bottom: sheetHeight, left: 0, right: NAME_ROOM },
+          padding: {
+            top: topInset + (pinMemories.has(shopId) ? MEMORY_PIN_ROOM : PIN_ROOM),
+            bottom: sheetHeight,
+            left: 0,
+            right: NAME_ROOM,
+          },
           duration: 800,
         })
       },
     }),
-    [map, shops, topInset],
+    [map, shops, topInset, pinMemories],
   )
 
   const shopTotals = useMemo(() => totalsByShop(payments), [payments])
@@ -229,6 +239,9 @@ export default function MapView(props: Props) {
         showPins &&
         pins.map((s) => (
           <MapMarker key={s.id} map={map} lng={s.lng} lat={s.lat} front={s.id === selectedShop}>
+            {pinMemories.has(s.id) && (
+              <PinMemory memory={pinMemories.get(s.id)!} onSelect={() => props.onSelectShop(s.id)} />
+            )}
             <ShopPin
               name={s.name}
               category={s.category}

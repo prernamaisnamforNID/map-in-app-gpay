@@ -5,6 +5,15 @@
   box-sizing: border-box;
 }
 
+/* No visible scroll bars anywhere, as on a phone. Lists, details and panels still scroll. */
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
 html,
 body,
 #root {

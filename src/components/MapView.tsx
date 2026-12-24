@@ -31,6 +31,9 @@ const SHOP_FOCUS_ZOOM = 15
 const PIN_ROOM = 72
 // A pin with memory photos above it is much taller, so it needs more room to clear the top bar.
 const MEMORY_PIN_ROOM = 100
+// How long rings and pins take to fade when the zoom crosses the switch point.
+const SWITCH_FADE_MS = 180
+
 // Room kept on the right for the shop's name beside its pin, so the pin sits left of centre.
 const NAME_ROOM = 80
 
@@ -52,7 +55,14 @@ export interface MapApi {
   getCamera: () => Camera
   restoreCamera: (camera: Camera) => void
   // Moves the map so the shop's pin shows between the top bar and a sheet this tall.
-  focusShop: (shopId: string, sheetHeight: number) => void
+  // onArrive runs once the map has stopped moving.
+  focusShop: (shopId: string, sheetHeight: number, onArrive?: () => void) => void
+}
+
+// A just-saved memory above a pin: hidden while the map moves there, then its photos rise.
+export interface MemoryReveal {
+  shopId: string
+  rising: boolean
 }
 
 interface Props {
@@ -65,6 +75,7 @@ interface Props {
   selectedArea: string | null // the ring that is selected (the neighbourhood the list shows)
   legendAllowed: boolean // false while the list is pulled up
   pinMemories: Map<string, Memory> // shop id: the memory shown above its pin
+  memoryReveal: MemoryReveal | null
   onSelectArea: (name: string) => void
   onSelectShop: (id: string) => void
   onClearSelection: () => void
@@ -77,9 +88,10 @@ function MapMarker(props: {
   lng: number
   lat: number
   front: boolean
+  fade?: 'in' | 'out' | null // rings or pins fading in or out as the zoom crosses the switch point
   children: ReactNode
 }) {
-  const { map, lng, lat, front, children } = props
+  const { map, lng, lat, front, fade, children } = props
   const [element] = useState(() => {
     const el = document.createElement('div')
     el.className = 'map-marker'
@@ -99,14 +111,28 @@ function MapMarker(props: {
     const el = markerRef.current?.getElement()
     if (el) el.style.zIndex = front ? '1' : ''
   }, [front, map, lng, lat])
-  return createPortal(children, element)
+  // Fades go on an inner wrapper: MapLibre moves the outer element, so it gets no animation.
+  return createPortal(
+    <span className={'marker-fade' + (fade ? ` marker-fade--${fade}` : '')}>{children}</span>,
+    element,
+  )
 }
 
 export default function MapView(props: Props) {
-  const { shops, payments, topInset, bottomInset, selection, selectedArea, pinMemories } = props
+  const { shops, payments, topInset, bottomInset, selection, selectedArea, pinMemories, memoryReveal } = props
   const containerRef = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [showPins, setShowPins] = useState(false)
+  // Right after the zoom crosses the switch point, the set going away stays briefly to fade out.
+  const [fading, setFading] = useState<'rings' | 'pins' | null>(null)
+  const shownPins = useRef(showPins)
+  useEffect(() => {
+    if (shownPins.current === showPins) return
+    shownPins.current = showPins
+    setFading(showPins ? 'rings' : 'pins')
+    const timer = window.setTimeout(() => setFading(null), SWITCH_FADE_MS)
+    return () => window.clearTimeout(timer)
+  }, [showPins])
 
   // The map is created once; keep the latest "clear" handler in a ref for its click listener.
   const onClearRef = useRef(props.onClearSelection)
@@ -170,9 +196,10 @@ export default function MapView(props: Props) {
       restoreCamera(camera) {
         map?.easeTo({ ...camera, duration: 800 })
       },
-      focusShop(shopId, sheetHeight) {
+      focusShop(shopId, sheetHeight, onArrive) {
         const shop = shops.find((s) => s.id === shopId)
         if (!map || !shop) return
+        if (onArrive) map.once('moveend', onArrive)
         map.easeTo({
           center: [shop.lng, shop.lat],
           zoom: Math.max(map.getZoom(), SHOP_FOCUS_ZOOM),
@@ -222,9 +249,16 @@ export default function MapView(props: Props) {
       {/* The legend explains the ring colours, so it shows only while rings show. */}
       {props.legendAllowed && !showPins && <CategoryLegend />}
       {map &&
-        !showPins &&
+        (!showPins || fading === 'rings') &&
         rings.map((r) => (
-          <MapMarker key={r.name} map={map} lng={r.lng} lat={r.lat} front={r.name === selectedArea}>
+          <MapMarker
+            key={r.name}
+            map={map}
+            lng={r.lng}
+            lat={r.lat}
+            front={r.name === selectedArea}
+            fade={fading === 'rings' ? 'out' : fading === 'pins' ? 'in' : null}
+          >
             <AreaRing
               name={r.name}
               total={r.total}
@@ -236,11 +270,23 @@ export default function MapView(props: Props) {
           </MapMarker>
         ))}
       {map &&
-        showPins &&
+        (showPins || fading === 'pins') &&
         pins.map((s) => (
-          <MapMarker key={s.id} map={map} lng={s.lng} lat={s.lat} front={s.id === selectedShop}>
+          <MapMarker
+            key={s.id}
+            map={map}
+            lng={s.lng}
+            lat={s.lat}
+            front={s.id === selectedShop}
+            fade={fading === 'pins' ? 'out' : fading === 'rings' ? 'in' : null}
+          >
             {pinMemories.has(s.id) && (
-              <PinMemory memory={pinMemories.get(s.id)!} onSelect={() => props.onSelectShop(s.id)} />
+              <PinMemory
+                memory={pinMemories.get(s.id)!}
+                selected={s.id === selectedShop}
+                reveal={memoryReveal?.shopId === s.id ? (memoryReveal.rising ? 'rising' : 'waiting') : null}
+                onSelect={() => props.onSelectShop(s.id)}
+              />
             )}
             <ShopPin
               name={s.name}

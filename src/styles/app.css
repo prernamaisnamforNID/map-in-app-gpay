@@ -86,6 +86,7 @@ input {
   background: var(--surface);
   box-shadow: var(--shadow-float);
   cursor: pointer;
+  transition: scale 80ms ease-out;
 }
 
 .area-ring--selected {
@@ -137,6 +138,9 @@ input {
   white-space: nowrap;
   cursor: pointer;
   transform-origin: 24px calc(100% + 7px); /* grow from the arrow tip */
+  transition:
+    transform 180ms ease-out,
+    scale 80ms ease-out;
 }
 
 /* The 2px border is white normally and the category colour when selected, so the size never
@@ -947,5 +951,77 @@ input {
 @media (prefers-reduced-motion: reduce) {
   .category-bar__segment {
     transition: none;
+  }
+}
+
+/* ---------- Micro-interactions ---------- */
+
+/* Pressed: buttons, chips and payment rows darken slightly; rings and pins shrink instead.
+   .is-pressed is set the moment a finger or mouse goes down (utils/press.ts); :focus-visible:active
+   covers the keyboard. It shows at once and lets go at once, so it never holds up a tap. */
+button:not(.area-ring, .shop-pin, .pin-memory, .sheet__handle):is(.is-pressed, :focus-visible:active) {
+  filter: brightness(0.94);
+}
+
+.area-ring:is(.is-pressed, :focus-visible:active),
+.shop-pin:is(.is-pressed, :focus-visible:active),
+.pin-memory.is-pressed {
+  scale: 0.96;
+}
+
+/* Rings and pins fade as the zoom crosses the switch point. MapLibre moves .map-marker,
+   so the fade is on this wrapper inside it, which has no size and positions nothing. */
+.marker-fade {
+  display: block;
+  width: 0;
+  height: 0;
+}
+
+.marker-fade--in {
+  animation: marker-fade-in 180ms ease-out;
+}
+
+/* The set going away can't be tapped while it fades, so it never catches a tap. */
+.marker-fade--out,
+.marker-fade--out * {
+  pointer-events: none;
+}
+
+.marker-fade--out {
+  animation: marker-fade-out 180ms ease-in forwards;
+}
+
+@keyframes marker-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes marker-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .area-ring,
+  .shop-pin {
+    transition: none;
+  }
+
+  /* No shrinking: rings and pins darken when pressed, like buttons. */
+  .area-ring:is(.is-pressed, :focus-visible:active),
+  .shop-pin:is(.is-pressed, :focus-visible:active),
+  .pin-memory.is-pressed {
+    scale: none;
+    filter: brightness(0.94);
+  }
+
+  .marker-fade--in {
+    animation: none;
+  }
+
+  .marker-fade--out {
+    display: none;
   }
 }

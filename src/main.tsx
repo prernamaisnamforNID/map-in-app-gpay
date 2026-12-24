@@ -5,6 +5,9 @@ import './styles/app.css'
 import './styles/memories.css'
 import './styles/desktop.css'
 import Root from './Root.tsx'
+import { showPresses } from './utils/press'
+
+showPresses()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

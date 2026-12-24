@@ -53,6 +53,9 @@ export function MemoryStrip({ memory, onOpen }: StripProps) {
   )
 }
 
+// How far apart the photos start rising after a memory is saved, in ms.
+const RISE_STAGGER = 80
+
 // Map pin: positions are from the arrow tip (the shop's location), so the pin itself is untouched.
 const PIN_PHOTOS: Slot[] = [
   { x: 21, y: -62, tilt: -3 },
@@ -65,23 +68,44 @@ const PIN_NOTE_ALONE: Slot = { x: 21, y: -62, tilt: 8 }
 
 interface PinProps {
   memory: Memory
+  selected: boolean // the back photos spread a little while the pin is selected
+  reveal: 'waiting' | 'rising' | null // just saved: hidden until the map arrives, then rising
   onSelect: () => void
 }
 
-export function PinMemory({ memory, onSelect }: PinProps) {
+export function PinMemory({ memory, selected, reveal, onSelect }: PinProps) {
   const hasPhotos = memory.photos.some((p) => p !== null)
+  // Photo 1 rises first, then 2 and 3, then the note.
+  const riseOrder = memory.photos.map((_, i) => memory.photos.slice(0, i).filter((q) => q !== null).length)
+  const photoCount = memory.photos.filter((p) => p !== null).length
+  const className = [
+    'pin-memory',
+    selected ? 'pin-memory--selected' : '',
+    reveal ? `pin-memory--${reveal}` : '',
+  ].join(' ')
   return (
     // The pin itself is the labelled button; this does the same when tapped.
-    <button type="button" className="pin-memory" tabIndex={-1} aria-hidden="true" onClick={onSelect}>
+    <button type="button" className={className} tabIndex={-1} aria-hidden="true" onClick={onSelect}>
       {BACK_TO_FRONT.map((i) => {
         const photoId = memory.photos[i]
         if (photoId === null) return null
-        return <PhotoCard key={i} photoId={photoId} className="photo-card--pin" style={place(PIN_PHOTOS[i], 66, 74)} />
+        return (
+          <PhotoCard
+            key={i}
+            photoId={photoId}
+            className={`photo-card--pin pin-memory__photo-${i + 1}`}
+            style={{ ...place(PIN_PHOTOS[i], 66, 74), animationDelay: `${riseOrder[i] * RISE_STAGGER}ms` }}
+          />
+        )
       })}
       {memory.note.trim() && (
         <span
           className="pin-memory__note"
-          style={{ ...place(hasPhotos ? PIN_NOTE : PIN_NOTE_ALONE, 44, 42), background: NOTE_COLOURS[memory.noteColour] }}
+          style={{
+            ...place(hasPhotos ? PIN_NOTE : PIN_NOTE_ALONE, 44, 42),
+            background: NOTE_COLOURS[memory.noteColour],
+            animationDelay: `${photoCount * RISE_STAGGER}ms`,
+          }}
         >
           <span />
           <span />

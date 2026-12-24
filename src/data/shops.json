@@ -23,5 +23,8 @@
   { "id": "s22", "name": "Hope Farm Fuels", "category": "travel", "neighbourhood": "Whitefield", "lat": 12.9835, "lng": 77.7510 },
   { "id": "s23", "name": "Second Phase Biryani House", "category": "food", "neighbourhood": "JP Nagar", "lat": 12.9105, "lng": 77.5885 },
   { "id": "s24", "name": "Green Valley Organics", "category": "groceries", "neighbourhood": "JP Nagar", "lat": 12.9050, "lng": 77.5840 },
-  { "id": "s25", "name": "Puttenahalli Fuel Point", "category": "travel", "neighbourhood": "JP Nagar", "lat": 12.8975, "lng": 77.5870 }
+  { "id": "s25", "name": "Puttenahalli Fuel Point", "category": "travel", "neighbourhood": "JP Nagar", "lat": 12.8975, "lng": 77.5870 },
+  { "id": "s26", "name": "Hebbal Lake Bakery", "category": "food", "neighbourhood": "Hebbal", "lat": 13.0372, "lng": 77.5952 },
+  { "id": "s27", "name": "Kempapura Fresh Mart", "category": "groceries", "neighbourhood": "Hebbal", "lat": 13.0405, "lng": 77.5986 },
+  { "id": "s28", "name": "Flyover Medicals", "category": "health", "neighbourhood": "Hebbal", "lat": 13.0339, "lng": 77.5921 }
 ]

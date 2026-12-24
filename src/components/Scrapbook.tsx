@@ -125,6 +125,8 @@ export default function Scrapbook({ memory, title, onClose, onSave }: Props) {
   const [editingNote, setEditingNote] = useState(false)
   const [ghost, setGhost] = useState<Ghost | null>(null)
   const [movingItem, setMovingItem] = useState<number | 'note' | null>(null)
+  // The spot a photo was just dragged into: it settles from the dragged size and tilt.
+  const [droppedSpot, setDroppedSpot] = useState<number | null>(null)
   const [board, setBoard] = useState({ w: STAGE_WIDTH, h: 560 })
   // Size of the visible part of the screen while the keyboard is open.
   const [viewport, setViewport] = useState<{ top: number; height: number } | null>(null)
@@ -189,6 +191,7 @@ export default function Scrapbook({ memory, title, onClose, onSave }: Props) {
     const current = draftRef.current
     const index = spot ?? current.photos.indexOf(null)
     if (index < 0 || current.photos[index] !== null || current.photos.includes(photoId)) return
+    setDroppedSpot(spot ?? null)
     const photos = [...current.photos]
     photos[index] = photoId
     const photoSpots = [...current.photoSpots]
@@ -411,8 +414,13 @@ export default function Scrapbook({ memory, title, onClose, onSave }: Props) {
                   <PhotoCard
                     key={i}
                     photoId={photoId}
-                    className="scrapbook__item photo-card--board"
-                    style={place(spot, PICK_SPOT_SIZE, spot.tilt)}
+                    className={'scrapbook__item photo-card--board' + (droppedSpot === i ? ' photo-card--dropped' : '')}
+                    style={
+                      {
+                        ...place(spot, PICK_SPOT_SIZE, spot.tilt),
+                        '--drop-turn': `${GHOST_TILT - spot.tilt}deg`,
+                      } as CSSProperties
+                    }
                   />
                 )
               }

@@ -3,7 +3,7 @@ import CategoryFilter from './components/CategoryFilter'
 import ConceptBadge from './components/ConceptBadge'
 import DateFilter from './components/DateFilter'
 import FilterChips from './components/FilterChips'
-import MapView, { type Camera, type MapApi } from './components/MapView'
+import MapView, { type Camera, type MapApi, type MemoryReveal } from './components/MapView'
 import PaymentDetails from './components/PaymentDetails'
 import PaymentSheet from './components/PaymentSheet'
 import Scrapbook from './components/Scrapbook'
@@ -14,7 +14,7 @@ import shopsData from './data/shops.json'
 import { CATEGORIES, CATEGORY_IDS, type CategoryId, type Payment, type Selection, type Shop } from './types'
 import { formatDay } from './utils/dates'
 import { paymentsInCategories, paymentsInNeighbourhood } from './utils/filters'
-import { emptyMemory, loadMemories, storeMemories, type Memory } from './utils/memories'
+import { emptyMemory, hasContent, loadMemories, storeMemories, type Memory } from './utils/memories'
 import { DEFAULT_PERIOD, paymentsInPeriod, periodLabel, type PeriodId } from './utils/period'
 
 const shops = shopsData as Shop[]
@@ -24,6 +24,8 @@ const paymentsById = new Map(payments.map((p) => [p.id, p]))
 
 // Height of the top area (search bar, chips and badge). The expanded list stops just below it.
 const HEADER_HEIGHT = 152
+// How long a just-saved memory takes to rise above its pin: up to four pieces, 80ms apart, 250ms each.
+const MEMORY_RISE_MS = 600
 // How much of the list shows when it is collapsed.
 const PEEK_HEIGHT = 260
 // How much of the sheet shows when payment details open (the sheet starts 276px from the top).
@@ -75,6 +77,7 @@ function App() {
   // Saved memories by payment id, and the payment whose scrapbook is open.
   const [memories, setMemories] = useState<Record<string, Memory>>(loadMemories)
   const [scrapbookFor, setScrapbookFor] = useState<string | null>(null)
+  const [memoryReveal, setMemoryReveal] = useState<MemoryReveal | null>(null)
 
   // The period and the categories narrow both the list and the map, and the search screen.
   const visiblePayments = useMemo(
@@ -109,10 +112,18 @@ function App() {
     storeMemories(next)
     setScrapbookFor(null)
     const shopId = paymentsById.get(memory.paymentId)?.shopId
+    if (!shopId || !details) return
+    // The photos stay hidden while the map moves to the pin, then rise from behind it.
+    const reveal = hasContent(memory) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reveal) setMemoryReveal({ shopId, rising: false })
     // Wait a frame so the map knows this pin now has photos.
-    if (shopId && details) {
-      requestAnimationFrame(() => mapApi.current?.focusShop(shopId, detailsExpanded ? DETAILS_HEIGHT : PEEK_HEIGHT))
-    }
+    requestAnimationFrame(() =>
+      mapApi.current?.focusShop(shopId, detailsExpanded ? DETAILS_HEIGHT : PEEK_HEIGHT, () => {
+        if (!reveal) return
+        setMemoryReveal({ shopId, rising: true })
+        window.setTimeout(() => setMemoryReveal((r) => (r?.shopId === shopId ? null : r)), MEMORY_RISE_MS)
+      }),
+    )
   }
 
   // Back to the full list: nothing selected and no details.
@@ -247,6 +258,7 @@ function App() {
         selectedArea={listArea}
         legendAllowed={details ? !detailsExpanded : !sheetExpanded}
         pinMemories={pinMemories}
+        memoryReveal={memoryReveal}
         onSelectArea={selectArea}
         onSelectShop={selectShopPin}
         onClearSelection={clearSelection}

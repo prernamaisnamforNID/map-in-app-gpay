@@ -86,3 +86,19 @@ export function totalsByMonth(payments: Payment[]): Map<string, number> {
   }
   return new Map([...paise].map(([m, v]) => [m, toRupees(v)]))
 }
+
+// Total per category, for a list of payments. Added in paise, so the categories add up
+// exactly to sumAmounts() of the same payments.
+export function totalsByCategory(payments: Payment[], shopsById: Map<string, Shop>): Record<CategoryId, number> {
+  const paise: Record<CategoryId, number> = { food: 0, groceries: 0, health: 0, travel: 0 }
+  for (const p of payments) {
+    const shop = shopsById.get(p.shopId)
+    if (shop) paise[shop.category] += toPaise(p.amount)
+  }
+  return {
+    food: toRupees(paise.food),
+    groceries: toRupees(paise.groceries),
+    health: toRupees(paise.health),
+    travel: toRupees(paise.travel),
+  }
+}

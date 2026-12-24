@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type R
 import backIcon from '../assets/back-icon.svg'
 import type { Payment, Shop } from '../types'
 import { formatRupees, totalsByMonth } from '../utils/totals'
+import CategoryBar from './CategoryBar'
 import PaymentRow from './PaymentRow'
 
 // How far a drag must travel before it counts as a drag rather than a tap.
@@ -16,6 +17,7 @@ const DETAILS_HANDLE_HEIGHT = 28
 interface Props {
   payments: Payment[] // the payments the list shows
   headerName?: string | null // a tapped area or shop: month headers show this name in large type
+  categoryBarArea?: string | null // a tapped ring: its spending by category shows under each header
   shopsById: Map<string, Shop>
   peekHeight: number // how much of the sheet shows when collapsed, in pixels
   expandedHeight?: number // how much shows when expanded; the whole sheet if not set
@@ -60,7 +62,7 @@ function groupByMonth(payments: Payment[]): MonthGroup[] {
 }
 
 export default function PaymentSheet(props: Props) {
-  const { payments, headerName, shopsById, peekHeight, expandedHeight, expanded, onExpandedChange } = props
+  const { payments, headerName, categoryBarArea, shopsById, peekHeight, expandedHeight, expanded, onExpandedChange } = props
   const { onSelectPayment, details, detailsKey, onBack } = props
   const sheetRef = useRef<HTMLElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
@@ -194,6 +196,7 @@ export default function PaymentSheet(props: Props) {
                 )}
                 <div className="month-header__total">{formatRupees(g.total)}</div>
               </header>
+              {categoryBarArea && <CategoryBar areaName={categoryBarArea} payments={g.payments} shopsById={shopsById} />}
               <ul className="month-group__rows">
                 {g.payments.map((p) => {
                   const shop = shopsById.get(p.shopId)

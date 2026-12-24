@@ -876,3 +876,67 @@ input {
   line-height: 20px;
   cursor: pointer;
 }
+
+/* Category colour bar under a tapped area's header. Shares the header's background. */
+.category-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 24px 14px;
+  background: var(--surface-month);
+}
+
+/* Rounded only at the outer ends: the segments are clipped by the bar. */
+.category-bar__bar {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.category-bar__segment {
+  flex: none;
+  height: 100%;
+  transition:
+    width 250ms ease-out,
+    margin-left 250ms ease-out;
+}
+
+.category-bar__totals {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.category-bar__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.category-bar__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.category-bar__name {
+  color: var(--on-surface-variant);
+}
+
+.category-bar__amount {
+  font-weight: 500;
+  color: var(--on-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category-bar__segment {
+    transition: none;
+  }
+}

@@ -265,6 +265,7 @@ function App() {
       <PaymentSheet
         payments={listPayments}
         headerName={listName}
+        categoryBarArea={listShop ? null : listArea}
         shopsById={shopsById}
         peekHeight={PEEK_HEIGHT}
         expandedHeight={details ? DETAILS_HEIGHT : undefined}

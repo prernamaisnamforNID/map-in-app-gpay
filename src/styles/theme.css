@@ -28,5 +28,13 @@
   --radius-chip: 8px;
   --radius-pin: 16px;
   --credit-height: 26px; /* room for the map credit, so the legend sits just above it */
+
+  /* Desktop page only (src/styles/desktop.css). */
+  --desktop-bg: #e8eaed;
+  --preview-bg: #f1f1ef; /* behind the map style previews */
+  --phone-body: #1f1f1f;
+  --phone-edge: #5f6368;
+  --desktop-line: #dadce0; /* panel edge, open button and unselected option */
+  --desktop-divider: #e1e3e1; /* lines between panel sections */
   /* --header-height and --sheet-peek are set from App.tsx so the map can use the same numbers. */
 }

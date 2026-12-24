@@ -1,0 +1,212 @@
+/* Desktop page: a side panel on the left, the app in a phone centred in the window.
+   Only used at 1024px and wider. */
+.desktop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  overflow: hidden;
+  background: var(--desktop-bg);
+  color: var(--on-surface);
+}
+
+/* Side panel: fixed to the left edge, outside the layout, so the phone never moves for it.
+   It scrolls by itself when the window is too short. */
+.side-panel {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+  background: var(--surface);
+  border-right: 1px solid var(--desktop-line);
+  box-sizing: border-box;
+}
+
+.side-panel__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+}
+
+.side-panel__logo {
+  display: block;
+  height: 24px;
+  width: auto;
+}
+
+.side-panel__title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: none;
+  padding: 12px 0;
+}
+
+.side-panel__name,
+.side-panel__concept,
+.side-panel__heading,
+.side-panel__text,
+.side-panel__note {
+  margin: 0;
+}
+
+.side-panel__name {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.side-panel__concept,
+.side-panel__note {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+.side-panel__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  padding-bottom: 16px;
+  border-top: 1px solid var(--desktop-divider);
+}
+
+.side-panel__heading {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.side-panel__text {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+}
+
+/* Close and open buttons. */
+.panel-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: var(--surface);
+  border: none;
+  cursor: pointer;
+}
+
+.panel-button img {
+  display: block;
+}
+
+.panel-button:focus-visible {
+  outline: 2px solid var(--main);
+  outline-offset: 2px;
+}
+
+.panel-button--close {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+}
+
+.panel-button--open {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--desktop-line);
+  border-radius: 12px;
+}
+
+/* Map style options. They are not buttons: Cluster always looks chosen, Heatmap does nothing. */
+.map-style {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-style__option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--desktop-line);
+  border-radius: 10px;
+}
+
+.map-style__option--selected {
+  background: var(--highlight);
+  border: 1.5px solid var(--main);
+}
+
+.map-style__preview {
+  flex: none;
+  width: 40.32px;
+  height: 40.32px;
+  overflow: hidden;
+  background: var(--preview-bg);
+  border-radius: 5.76px;
+}
+
+.map-style__preview img {
+  display: block;
+}
+
+.map-style__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.map-style__name {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.map-style__description {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+/* Phone: drawn at full size, then scaled to fit the window height. */
+.phone-slot {
+  flex: none;
+}
+
+.phone {
+  width: fit-content;
+  padding: 10px; /* plus the 2px edge: a 12px black bezel around the screen */
+  background: var(--phone-body);
+  border: 2px solid var(--phone-edge);
+  border-radius: 52px;
+  box-shadow: 0 16px 20px rgba(0, 0, 0, 0.22);
+  transform-origin: top left;
+}
+
+.phone__screen {
+  display: block;
+  border: none;
+  border-radius: 40px;
+  background: var(--map-placeholder);
+}

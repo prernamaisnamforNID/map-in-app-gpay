@@ -21,7 +21,7 @@ interface Props {
   shopsById: Map<string, Shop>
   period: PeriodId
   onSelectArea: (name: string) => void
-  onSelectPayment: (shopId: string) => void
+  onSelectPayment: (paymentId: string) => void
   onClose: () => void
 }
 
@@ -48,8 +48,7 @@ export default function SearchScreen(props: Props) {
             key={p.id}
             payment={p}
             shop={shop}
-            highlighted={false}
-            onSelect={() => onSelectPayment(shop.id)}
+            onSelect={() => onSelectPayment(p.id)}
           />
         ) : null
       })}

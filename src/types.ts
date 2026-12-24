@@ -39,11 +39,10 @@ export interface Payment {
   amount: number // rupees
   status: PaymentStatus
   paymentMethod: string
+  time: string // HH:MM, 24-hour
+  upiTransactionId: string // 12 digits
+  googleTransactionId: string
 }
 
-// What is selected on the map or in the list. `nonce` changes on every tap, so tapping
-// the same thing again still scrolls the list or moves the map.
-export type Selection =
-  | { kind: 'area'; name: string }
-  | { kind: 'shop'; id: string; from: 'map' | 'list'; nonce: number }
-  | null
+// What is selected on the map: a ring or a shop pin.
+export type Selection = { kind: 'area'; name: string } | { kind: 'shop'; id: string } | null

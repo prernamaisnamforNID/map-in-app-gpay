@@ -3,7 +3,8 @@ import CategoryFilter from './components/CategoryFilter'
 import ConceptBadge from './components/ConceptBadge'
 import DateFilter from './components/DateFilter'
 import FilterChips from './components/FilterChips'
-import MapView from './components/MapView'
+import MapView, { type Camera, type MapApi } from './components/MapView'
+import PaymentDetails from './components/PaymentDetails'
 import PaymentSheet from './components/PaymentSheet'
 import SearchBar from './components/SearchBar'
 import SearchScreen from './components/SearchScreen'
@@ -16,13 +17,38 @@ import { DEFAULT_PERIOD, paymentsInPeriod, periodLabel, type PeriodId } from './
 const shops = shopsData as Shop[]
 const payments = paymentsData as Payment[]
 const shopsById = new Map(shops.map((s) => [s.id, s]))
+const paymentsById = new Map(payments.map((p) => [p.id, p]))
 
 // Height of the top area (search bar, chips and badge). The expanded list stops just below it.
 const HEADER_HEIGHT = 152
 // How much of the list shows when it is collapsed.
 const PEEK_HEIGHT = 260
+// How much of the sheet shows when payment details open (the sheet starts 276px from the top).
+const DETAILS_HEIGHT = 568
 
 type OpenPopup = 'date' | 'category' | null
+
+// What the back arrow on the first payment's details goes back to.
+interface ReturnTo {
+  listArea: string | null
+  listShop: string | null
+  selection: Selection
+  sheetExpanded: boolean
+  camera: Camera
+}
+
+interface Details {
+  history: string[] // payment ids; the last one is showing, back goes to the one before
+  returnTo: ReturnTo
+}
+
+// Payments made at the same shop before this one, newest first, from any date.
+function pastPaymentsFor(payment: Payment): Payment[] {
+  const key = (p: Payment) => `${p.date} ${p.time}`
+  return payments
+    .filter((p) => p.shopId === payment.shopId && key(p) < key(payment))
+    .sort((a, b) => key(b).localeCompare(key(a)))
+}
 
 function App() {
   const [period, setPeriod] = useState<PeriodId>(DEFAULT_PERIOD)
@@ -32,12 +58,17 @@ function App() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [selection, setSelection] = useState<Selection>(null)
   // The neighbourhood whose ring was tapped (or chosen in search). The list shows only its
-  // payments, and its ring stays selected, even after a payment in that list is tapped.
+  // payments, and its ring stays selected.
   const [listArea, setListArea] = useState<string | null>(null)
+  // The shop whose pin was tapped. The list shows only its payments.
+  const [listShop, setListShop] = useState<string | null>(null)
   // The area last chosen in search. The search bar shows it while the list still shows it.
   const [searchedArea, setSearchedArea] = useState<string | null>(null)
   const [sheetExpanded, setSheetExpanded] = useState(false)
-  const tapCount = useRef(0)
+  // Payment details in the sheet, and whether they are pulled up (screen 27) or down (screen 28).
+  const [details, setDetails] = useState<Details | null>(null)
+  const [detailsExpanded, setDetailsExpanded] = useState(true)
+  const mapApi = useRef<MapApi>(null)
 
   // The period and the categories narrow both the list and the map, and the search screen.
   const visiblePayments = useMemo(
@@ -45,15 +76,19 @@ function App() {
     [period, categories],
   )
 
-  // The list can be narrowed further to one neighbourhood; the map keeps every ring.
-  const listPayments = useMemo(
-    () => (listArea ? paymentsInNeighbourhood(visiblePayments, shopsById, listArea) : visiblePayments),
-    [visiblePayments, listArea],
-  )
+  // The list can be narrowed further to one shop or one neighbourhood; the map keeps everything.
+  const listPayments = useMemo(() => {
+    if (listShop) return visiblePayments.filter((p) => p.shopId === listShop)
+    if (listArea) return paymentsInNeighbourhood(visiblePayments, shopsById, listArea)
+    return visiblePayments
+  }, [visiblePayments, listArea, listShop])
 
+  // Back to the full list: nothing selected and no details.
   function clearSelection() {
     setSelection(null)
     setListArea(null)
+    setListShop(null)
+    setDetails(null)
   }
 
   // A new period clears the selection, because the selected shop may not be in it.
@@ -78,18 +113,60 @@ function App() {
   function selectArea(name: string) {
     setSelection({ kind: 'area', name })
     setListArea(name)
+    setListShop(null)
+    setDetails(null)
   }
 
-  function selectShop(id: string, from: 'map' | 'list') {
-    tapCount.current += 1
-    setSelection({ kind: 'shop', id, from, nonce: tapCount.current })
-    if (from === 'map') {
-      // A pin tapped on the map goes back to the full list.
-      setListArea(null)
-    } else {
-      // A payment tapped in a list keeps the list, and collapses it so the map can show the shop.
-      setSheetExpanded(false)
+  // A pin tapped on the map: the list shows only that shop's payments.
+  function selectShopPin(id: string) {
+    setSelection({ kind: 'shop', id })
+    setListShop(id)
+    setListArea(null)
+    setDetails(null)
+  }
+
+  // One tap on a payment: the map moves to its shop and the sheet shows its details.
+  // From search, back goes to the main list; otherwise it goes back to the list it was tapped in.
+  function openDetails(paymentId: string, from: 'list' | 'search') {
+    const payment = paymentsById.get(paymentId)
+    if (!payment || !mapApi.current) return
+    const camera = mapApi.current.getCamera()
+    const returnTo: ReturnTo =
+      from === 'search'
+        ? { listArea: null, listShop: null, selection: null, sheetExpanded: false, camera }
+        : { listArea, listShop, selection, sheetExpanded, camera }
+    setDetails({ history: [paymentId], returnTo })
+    setDetailsExpanded(true)
+    setSelection({ kind: 'shop', id: payment.shopId })
+    mapApi.current.focusShop(payment.shopId, DETAILS_HEIGHT)
+  }
+
+  // A past payment opens in the same sheet; back returns to the payment before it.
+  function openPastPayment(paymentId: string) {
+    if (!details) return
+    setDetails({ ...details, history: [...details.history, paymentId] })
+  }
+
+  function goBack() {
+    if (!details) return
+    if (details.history.length > 1) {
+      setDetails({ ...details, history: details.history.slice(0, -1) })
+      return
     }
+    const r = details.returnTo
+    setListArea(r.listArea)
+    setListShop(r.listShop)
+    setSelection(r.selection)
+    setSheetExpanded(r.sheetExpanded)
+    setDetails(null)
+    mapApi.current?.restoreCamera(r.camera)
+  }
+
+  // Dragging the details sheet up or down keeps the shop's pin in view.
+  function changeDetailsExpanded(expanded: boolean) {
+    setDetailsExpanded(expanded)
+    const shopId = details && paymentsById.get(details.history[details.history.length - 1])?.shopId
+    if (shopId) mapApi.current?.focusShop(shopId, expanded ? DETAILS_HEIGHT : PEEK_HEIGHT)
   }
 
   function chooseAreaInSearch(name: string) {
@@ -98,8 +175,8 @@ function App() {
     setSearchOpen(false)
   }
 
-  function choosePaymentInSearch(shopId: string) {
-    selectShop(shopId, 'list')
+  function choosePaymentInSearch(paymentId: string) {
+    openDetails(paymentId, 'search')
     setSearchOpen(false)
   }
 
@@ -108,27 +185,35 @@ function App() {
     clearSelection()
   }
 
+  const shownPayment = details ? paymentsById.get(details.history[details.history.length - 1]) : undefined
+  const shownShop = shownPayment ? shopsById.get(shownPayment.shopId) : undefined
+  const detailsUp = details !== null && detailsExpanded
+
   const searchText = searchedArea !== null && searchedArea === listArea ? searchedArea : ''
   const categoryLabel =
     categories.length === 0 ? 'Category' : categories.map((c) => CATEGORIES[c].shortLabel).join(', ')
+  const listName = listShop ? (shopsById.get(listShop)?.name ?? null) : listArea
 
   const layout = {
     '--header-height': `${HEADER_HEIGHT}px`,
     '--sheet-peek': `${PEEK_HEIGHT}px`,
+    // The map credit sits just above the sheet.
+    '--credit-bottom': `${detailsUp ? DETAILS_HEIGHT : PEEK_HEIGHT}px`,
   } as CSSProperties
 
   return (
     <div className="app" style={layout}>
       <MapView
+        apiRef={mapApi}
         shops={shops}
         payments={visiblePayments}
         topInset={HEADER_HEIGHT}
         bottomInset={PEEK_HEIGHT}
         selection={selection}
         selectedArea={listArea}
-        legendAllowed={!sheetExpanded}
+        legendAllowed={details ? !detailsExpanded : !sheetExpanded}
         onSelectArea={selectArea}
-        onSelectShop={(id) => selectShop(id, 'map')}
+        onSelectShop={selectShopPin}
         onClearSelection={clearSelection}
       />
       <div className="top-bar">
@@ -144,13 +229,25 @@ function App() {
       </div>
       <PaymentSheet
         payments={listPayments}
-        areaName={listArea}
+        headerName={listName}
         shopsById={shopsById}
         peekHeight={PEEK_HEIGHT}
-        selection={selection}
-        expanded={sheetExpanded}
-        onExpandedChange={setSheetExpanded}
-        onSelectPayment={(id) => selectShop(id, 'list')}
+        expandedHeight={details ? DETAILS_HEIGHT : undefined}
+        expanded={details ? detailsExpanded : sheetExpanded}
+        onExpandedChange={details ? changeDetailsExpanded : setSheetExpanded}
+        onSelectPayment={(id) => openDetails(id, 'list')}
+        details={
+          shownPayment && shownShop ? (
+            <PaymentDetails
+              payment={shownPayment}
+              shop={shownShop}
+              pastPayments={pastPaymentsFor(shownPayment)}
+              onSelectPast={openPastPayment}
+            />
+          ) : null
+        }
+        detailsKey={shownPayment?.id}
+        onBack={goBack}
       />
       {openPopup === 'date' && (
         <DateFilter period={period} onApply={applyPeriod} onClose={() => setOpenPopup(null)} />

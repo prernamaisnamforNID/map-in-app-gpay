@@ -48,7 +48,8 @@ input {
 
 /* Keep the map attribution visible just above the collapsed list. */
 .map .maplibregl-ctrl-bottom-right {
-  bottom: var(--sheet-peek);
+  bottom: var(--credit-bottom, var(--sheet-peek));
+  transition: bottom 250ms ease;
 }
 
 .map .maplibregl-ctrl-attrib {
@@ -446,6 +447,15 @@ input {
   background: var(--handle);
 }
 
+/* Holds the list, and the payment details on top of it. */
+.sheet__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 .sheet__list {
   flex: 1;
   overflow-y: hidden;
@@ -497,10 +507,6 @@ input {
   background: none;
   text-align: left;
   cursor: pointer;
-}
-
-.payment-row--highlighted {
-  background: var(--highlight);
 }
 
 .payment-row__name,
@@ -716,4 +722,157 @@ input {
   text-align: center;
   font-size: 16px;
   color: var(--on-surface-variant);
+}
+
+/* Payment details: shown in the sheet over the list, which keeps its scroll position underneath.
+   The handle area is 28px here rather than 40px, so the details start 12px higher. The list's
+   own size never changes, which keeps its scroll position exact. */
+.sheet__details {
+  position: absolute;
+  top: -12px;
+  left: 0;
+  right: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+}
+
+/* Back arrow: stays at the top left while the details scroll. */
+.sheet__back {
+  position: absolute;
+  top: 12px;
+  left: 4px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.sheet__back img {
+  display: block;
+}
+
+.details__summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-bottom: 12px;
+}
+
+.details__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.details__paid-to,
+.details__amount,
+.details__status,
+.details__heading {
+  margin: 0;
+}
+
+.details__paid-to {
+  font-size: 16px;
+  line-height: 24px;
+  text-align: center;
+  padding: 0 20px;
+}
+
+.details__amount {
+  font-size: 36px;
+  line-height: 44px;
+}
+
+.details__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.details__section {
+  margin: 0;
+  padding: 8px 20px;
+  border-top: 1px solid var(--divider);
+}
+
+.details__heading {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+.details__past {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.details__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.details__row--button {
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.details__label {
+  flex: 1;
+  min-width: 0;
+  color: var(--on-surface-variant);
+}
+
+.details__value {
+  margin: 0;
+  color: var(--on-surface);
+  white-space: nowrap;
+}
+
+/* Share and Having issues?: outlined buttons that do nothing for now. */
+.details__actions {
+  display: flex;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--divider);
+}
+
+.details__action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--outline);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--main);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
 }

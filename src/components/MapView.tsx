@@ -7,8 +7,9 @@ import {
   setWorkerUrl,
 } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import type { PaddingOptions } from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import type { Payment, Selection, Shop } from '../types'
 import { totalsByNeighbourhood, totalsByShop } from '../utils/totals'
@@ -22,8 +23,12 @@ setWorkerUrl(maplibreWorkerUrl)
 
 // Zoom level where rings switch to pins (about when one neighbourhood fills the screen).
 const RING_TO_PIN_ZOOM = 13.5
-// Zoom used when a payment in the list moves the map to its shop.
+// Zoom used when a payment's details move the map to its shop.
 const SHOP_FOCUS_ZOOM = 15
+// Room kept below the top bar for the pin and its name, so the pin sits just above the sheet.
+const PIN_ROOM = 72
+// Room kept on the right for the shop's name beside its pin, so the pin sits left of centre.
+const NAME_ROOM = 80
 
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/positron'
 
@@ -31,7 +36,23 @@ const MAP_STYLE = 'https://tiles.openfreemap.org/styles/positron'
 const RING_MIN_SIZE = 52
 const RING_MAX_SIZE = 72
 
+// Where the map is looking, so it can go back there later.
+export interface Camera {
+  center: [number, number]
+  zoom: number
+  padding: PaddingOptions
+}
+
+// What App can ask of the map.
+export interface MapApi {
+  getCamera: () => Camera
+  restoreCamera: (camera: Camera) => void
+  // Moves the map so the shop's pin shows between the top bar and a sheet this tall.
+  focusShop: (shopId: string, sheetHeight: number) => void
+}
+
 interface Props {
+  apiRef: Ref<MapApi>
   shops: Shop[]
   payments: Payment[] // only the payments that match search and filters
   topInset: number // pixels covered by the search bar and chips
@@ -133,19 +154,30 @@ export default function MapView(props: Props) {
     }
   }, [startBounds, topInset, bottomInset])
 
-  // A payment tapped in the list moves the map to its shop, close enough to show its pin.
-  const focusId = selection?.kind === 'shop' && selection.from === 'list' ? selection.id : null
-  const focusNonce = selection?.kind === 'shop' ? selection.nonce : 0
-  const focusShop = useMemo(() => shops.find((s) => s.id === focusId) ?? null, [shops, focusId])
-  useEffect(() => {
-    if (!map || !focusShop) return
-    map.easeTo({
-      center: [focusShop.lng, focusShop.lat],
-      zoom: Math.max(map.getZoom(), SHOP_FOCUS_ZOOM),
-      padding: { top: topInset, bottom: bottomInset, left: 0, right: 0 },
-      duration: 800,
-    })
-  }, [map, focusShop, focusNonce, topInset, bottomInset])
+  useImperativeHandle(
+    props.apiRef,
+    () => ({
+      getCamera() {
+        if (!map) return { center: [0, 0], zoom: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } }
+        const c = map.getCenter()
+        return { center: [c.lng, c.lat], zoom: map.getZoom(), padding: map.getPadding() }
+      },
+      restoreCamera(camera) {
+        map?.easeTo({ ...camera, duration: 800 })
+      },
+      focusShop(shopId, sheetHeight) {
+        const shop = shops.find((s) => s.id === shopId)
+        if (!map || !shop) return
+        map.easeTo({
+          center: [shop.lng, shop.lat],
+          zoom: Math.max(map.getZoom(), SHOP_FOCUS_ZOOM),
+          padding: { top: topInset + PIN_ROOM, bottom: sheetHeight, left: 0, right: NAME_ROOM },
+          duration: 800,
+        })
+      },
+    }),
+    [map, shops, topInset],
+  )
 
   const shopTotals = useMemo(() => totalsByShop(payments), [payments])
   const areaTotals = useMemo(() => totalsByNeighbourhood(shops, payments), [shops, payments])

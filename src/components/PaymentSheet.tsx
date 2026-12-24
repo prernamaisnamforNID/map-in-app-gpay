@@ -1,6 +1,8 @@
-// The bottom sheet that lists payments by month. Drag or tap the handle to expand or collapse it.
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
-import type { Payment, Selection, Shop } from '../types'
+// The bottom sheet. It lists payments by month, or shows one payment's details on top of the
+// list. Drag or tap the handle to move it between its two heights.
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import backIcon from '../assets/back-icon.svg'
+import type { Payment, Shop } from '../types'
 import { formatRupees, totalsByMonth } from '../utils/totals'
 import PaymentRow from './PaymentRow'
 
@@ -8,16 +10,22 @@ import PaymentRow from './PaymentRow'
 const DRAG_THRESHOLD = 6
 // How far a drag must travel to switch state, even if released before the halfway point.
 const SNAP_DISTANCE = 40
+// Height of the handle when the sheet shows payment details.
+const DETAILS_HANDLE_HEIGHT = 28
 
 interface Props {
-  payments: Payment[] // only the payments that match search and filters
-  areaName?: string | null // set when a ring is tapped: the list shows only this neighbourhood
+  payments: Payment[] // the payments the list shows
+  headerName?: string | null // a tapped area or shop: month headers show this name in large type
   shopsById: Map<string, Shop>
   peekHeight: number // how much of the sheet shows when collapsed, in pixels
-  selection: Selection
+  expandedHeight?: number // how much shows when expanded; the whole sheet if not set
   expanded: boolean // pulled up; App keeps this so other parts can react to it
   onExpandedChange: (expanded: boolean) => void
-  onSelectPayment: (shopId: string) => void
+  onSelectPayment: (paymentId: string) => void
+  // Payment details, shown over the list. The list stays underneath, so it keeps its scroll position.
+  details?: ReactNode
+  detailsKey?: string // changes when another payment's details show
+  onBack?: () => void
 }
 
 interface MonthGroup {
@@ -52,10 +60,11 @@ function groupByMonth(payments: Payment[]): MonthGroup[] {
 }
 
 export default function PaymentSheet(props: Props) {
-  const { payments, areaName, shopsById, peekHeight, selection, expanded, onExpandedChange, onSelectPayment } =
-    props
+  const { payments, headerName, shopsById, peekHeight, expandedHeight, expanded, onExpandedChange } = props
+  const { onSelectPayment, details, detailsKey, onBack } = props
   const sheetRef = useRef<HTMLElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const detailsRef = useRef<HTMLDivElement>(null)
   const [sheetHeight, setSheetHeight] = useState(0)
   const [dragOffset, setDragOffset] = useState<number | null>(null)
   const drag = useRef<{ startY: number; startOffset: number; moved: boolean } | null>(null)
@@ -69,25 +78,21 @@ export default function PaymentSheet(props: Props) {
     return () => observer.disconnect()
   }, [])
 
-  // New search results start from the top of the list.
+  // A different list starts from the top.
   useEffect(() => {
     listRef.current?.scrollTo({ top: 0 })
   }, [payments])
 
-  // A pin tapped on the map scrolls the list to that shop's most recent payment.
-  const scrollShopId = selection?.kind === 'shop' && selection.from === 'map' ? selection.id : null
-  const scrollNonce = selection?.kind === 'shop' ? selection.nonce : 0
+  // Each payment's details start from the top.
   useEffect(() => {
-    const list = listRef.current
-    if (!list || !scrollShopId) return
-    const row = list.querySelector<HTMLElement>(`[data-shop-id="${scrollShopId}"]`)
-    if (!row) return
-    const top = list.scrollTop + row.getBoundingClientRect().top - list.getBoundingClientRect().top
-    list.scrollTo({ top: Math.max(0, top - 8), behavior: 'smooth' })
-  }, [scrollShopId, scrollNonce])
+    detailsRef.current?.scrollTo({ top: 0 })
+  }, [detailsKey])
 
   const collapsedOffset = Math.max(0, sheetHeight - peekHeight)
-  const restingOffset = expanded ? 0 : collapsedOffset
+  const expandedOffset = expandedHeight
+    ? Math.min(collapsedOffset, Math.max(0, sheetHeight - expandedHeight))
+    : 0
+  const restingOffset = expanded ? expandedOffset : collapsedOffset
   const offset = dragOffset ?? restingOffset
 
   function onPointerDown(e: PointerEvent<HTMLButtonElement>) {
@@ -101,7 +106,7 @@ export default function PaymentSheet(props: Props) {
     if (!d) return
     const dy = e.clientY - d.startY
     if (Math.abs(dy) > DRAG_THRESHOLD) d.moved = true
-    if (d.moved) setDragOffset(Math.min(collapsedOffset, Math.max(0, d.startOffset + dy)))
+    if (d.moved) setDragOffset(Math.min(collapsedOffset, Math.max(expandedOffset, d.startOffset + dy)))
   }
 
   function onPointerUp(e: PointerEvent<HTMLButtonElement>) {
@@ -112,7 +117,7 @@ export default function PaymentSheet(props: Props) {
     const dy = e.clientY - d.startY
     if (dy <= -SNAP_DISTANCE) onExpandedChange(true)
     else if (dy >= SNAP_DISTANCE) onExpandedChange(false)
-    else onExpandedChange(d.startOffset + dy < collapsedOffset / 2)
+    else onExpandedChange(d.startOffset + dy < (expandedOffset + collapsedOffset) / 2)
     setDragOffset(null)
   }
 
@@ -131,12 +136,16 @@ export default function PaymentSheet(props: Props) {
   }
 
   const groups = groupByMonth(payments)
-  const highlightedShop = selection?.kind === 'shop' ? selection.id : null
+  const showingDetails = details != null
   const className = [
     'sheet',
     expanded ? 'sheet--expanded' : '',
+    showingDetails ? 'sheet--details' : '',
     dragOffset !== null ? 'sheet--dragging' : '',
   ].join(' ')
+  const what = showingDetails ? 'details' : 'list'
+  // The details scroll inside the part of the sheet that shows when it is pulled up.
+  const detailsHeight = Math.max(0, sheetHeight - expandedOffset - DETAILS_HANDLE_HEIGHT)
 
   return (
     <section
@@ -147,12 +156,12 @@ export default function PaymentSheet(props: Props) {
           ? `translateY(${offset}px)`
           : `translateY(calc(100% - ${peekHeight}px))`,
       }}
-      aria-label="Payments"
+      aria-label={showingDetails ? 'Payment details' : 'Payments'}
     >
       <button
         type="button"
         className="sheet__handle"
-        aria-label={expanded ? 'Collapse list' : 'Expand list'}
+        aria-label={expanded ? `Collapse ${what}` : `Expand ${what}`}
         aria-expanded={expanded}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -160,41 +169,47 @@ export default function PaymentSheet(props: Props) {
         onPointerCancel={onPointerCancel}
         onClick={onClick}
       />
-      <div ref={listRef} className="sheet__list">
-        {groups.length === 0 && <p className="sheet__empty">No results</p>}
-        {groups.map((g) => (
-          <section key={g.key} className="month-group">
-            <header className="month-header">
-              {areaName ? (
-                // One neighbourhood: small month and year, large neighbourhood name.
-                <div>
-                  <div className="month-header__year">{`${g.month} ${g.year}`}</div>
-                  <div className="month-header__month">{areaName}</div>
-                </div>
-              ) : (
-                <div>
-                  <div className="month-header__year">{g.year}</div>
-                  <div className="month-header__month">{g.month}</div>
-                </div>
-              )}
-              <div className="month-header__total">{formatRupees(g.total)}</div>
-            </header>
-            <ul className="month-group__rows">
-              {g.payments.map((p) => {
-                const shop = shopsById.get(p.shopId)
-                return shop ? (
-                  <PaymentRow
-                    key={p.id}
-                    payment={p}
-                    shop={shop}
-                    highlighted={shop.id === highlightedShop}
-                    onSelect={() => onSelectPayment(shop.id)}
-                  />
-                ) : null
-              })}
-            </ul>
-          </section>
-        ))}
+      {showingDetails && (
+        <button type="button" className="sheet__back" aria-label="Back" onClick={onBack}>
+          <img src={backIcon} width="24" height="24" alt="" />
+        </button>
+      )}
+      <div className="sheet__body">
+        <div ref={listRef} className="sheet__list" inert={showingDetails}>
+          {groups.length === 0 && <p className="sheet__empty">No results</p>}
+          {groups.map((g) => (
+            <section key={g.key} className="month-group">
+              <header className="month-header">
+                {headerName ? (
+                  // One area or shop: small month and year, large name.
+                  <div>
+                    <div className="month-header__year">{`${g.month} ${g.year}`}</div>
+                    <div className="month-header__month">{headerName}</div>
+                  </div>
+                ) : (
+                  <div>
+                    <div className="month-header__year">{g.year}</div>
+                    <div className="month-header__month">{g.month}</div>
+                  </div>
+                )}
+                <div className="month-header__total">{formatRupees(g.total)}</div>
+              </header>
+              <ul className="month-group__rows">
+                {g.payments.map((p) => {
+                  const shop = shopsById.get(p.shopId)
+                  return shop ? (
+                    <PaymentRow key={p.id} payment={p} shop={shop} onSelect={() => onSelectPayment(p.id)} />
+                  ) : null
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+        {showingDetails && (
+          <div ref={detailsRef} className="sheet__details" style={{ height: detailsHeight }}>
+            {details}
+          </div>
+        )}
       </div>
     </section>
   )

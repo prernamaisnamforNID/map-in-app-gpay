@@ -10,6 +10,7 @@
   --outline-variant: #c4c7c5;
   --map-placeholder: #e8eaed;
   --handle: #c4c7c5;
+  --divider: #e1e3e1; /* lines between sections: payment details and the desktop panel */
   --badge-bg: rgba(31, 31, 31, 0.72);
   --badge-text: #ffffff;
   --highlight: #d3e3fd; /* rows of the selected shop, and the selected filter */
@@ -35,6 +36,5 @@
   --phone-body: #1f1f1f;
   --phone-edge: #5f6368;
   --desktop-line: #dadce0; /* panel edge, open button and unselected option */
-  --desktop-divider: #e1e3e1; /* lines between panel sections */
   /* --header-height and --sheet-peek are set from App.tsx so the map can use the same numbers. */
 }

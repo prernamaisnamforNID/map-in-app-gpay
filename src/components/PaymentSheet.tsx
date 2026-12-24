@@ -15,6 +15,8 @@ interface Props {
   shopsById: Map<string, Shop>
   peekHeight: number // how much of the sheet shows when collapsed, in pixels
   selection: Selection
+  expanded: boolean // pulled up; App keeps this so other parts can react to it
+  onExpandedChange: (expanded: boolean) => void
   onSelectPayment: (shopId: string) => void
 }
 
@@ -50,11 +52,11 @@ function groupByMonth(payments: Payment[]): MonthGroup[] {
 }
 
 export default function PaymentSheet(props: Props) {
-  const { payments, areaName, shopsById, peekHeight, selection, onSelectPayment } = props
+  const { payments, areaName, shopsById, peekHeight, selection, expanded, onExpandedChange, onSelectPayment } =
+    props
   const sheetRef = useRef<HTMLElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const [sheetHeight, setSheetHeight] = useState(0)
-  const [expanded, setExpanded] = useState(false)
   const [dragOffset, setDragOffset] = useState<number | null>(null)
   const drag = useRef<{ startY: number; startOffset: number; moved: boolean } | null>(null)
   const justDragged = useRef(false)
@@ -108,9 +110,9 @@ export default function PaymentSheet(props: Props) {
     if (!d || !d.moved) return
     justDragged.current = true
     const dy = e.clientY - d.startY
-    if (dy <= -SNAP_DISTANCE) setExpanded(true)
-    else if (dy >= SNAP_DISTANCE) setExpanded(false)
-    else setExpanded(d.startOffset + dy < collapsedOffset / 2)
+    if (dy <= -SNAP_DISTANCE) onExpandedChange(true)
+    else if (dy >= SNAP_DISTANCE) onExpandedChange(false)
+    else onExpandedChange(d.startOffset + dy < collapsedOffset / 2)
     setDragOffset(null)
   }
 
@@ -125,13 +127,7 @@ export default function PaymentSheet(props: Props) {
       justDragged.current = false
       return
     }
-    setExpanded((x) => !x)
-  }
-
-  // Tapping a payment collapses the list so the map can show the shop.
-  function selectPayment(shopId: string) {
-    setExpanded(false)
-    onSelectPayment(shopId)
+    onExpandedChange(!expanded)
   }
 
   const groups = groupByMonth(payments)
@@ -192,7 +188,7 @@ export default function PaymentSheet(props: Props) {
                     payment={p}
                     shop={shop}
                     highlighted={shop.id === highlightedShop}
-                    onSelect={() => selectPayment(shop.id)}
+                    onSelect={() => onSelectPayment(shop.id)}
                   />
                 ) : null
               })}

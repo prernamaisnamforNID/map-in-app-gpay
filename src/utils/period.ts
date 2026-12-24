@@ -14,6 +14,17 @@ export const PERIODS: { id: PeriodId; label: string }[] = [
 
 export const DEFAULT_PERIOD: PeriodId = 'this-month'
 
+// How a period is said after a count, as in "3 payments this month".
+const PERIOD_PHRASES: Record<PeriodId, string> = {
+  'this-month': 'this month',
+  'last-30-days': 'in the last 30 days',
+  'last-90-days': 'in the last 90 days',
+}
+
+export function countInPeriod(count: number, id: PeriodId): string {
+  return `${count} ${count === 1 ? 'payment' : 'payments'} ${PERIOD_PHRASES[id]}`
+}
+
 export function periodLabel(id: PeriodId): string {
   return PERIODS.find((p) => p.id === id)?.label ?? ''
 }

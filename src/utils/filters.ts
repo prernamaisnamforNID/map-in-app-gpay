@@ -1,6 +1,7 @@
-// Helpers for filtering payments. Search matches the receiver (shop) name, ignoring case.
-import type { Payment, Shop } from '../types'
+// Helpers for filtering payments. Text matching ignores capital letters.
+import type { CategoryId, Payment, Shop } from '../types'
 
+// Payments whose receiver (shop) name contains the search text.
 export function filterPayments(
   payments: Payment[],
   shopsById: Map<string, Shop>,
@@ -18,4 +19,25 @@ export function paymentsInNeighbourhood(
   neighbourhood: string,
 ): Payment[] {
   return payments.filter((p) => shopsById.get(p.shopId)?.neighbourhood === neighbourhood)
+}
+
+// Only the payments at shops in the chosen categories. No categories chosen means all of them.
+export function paymentsInCategories(
+  payments: Payment[],
+  shopsById: Map<string, Shop>,
+  categories: CategoryId[],
+): Payment[] {
+  if (categories.length === 0) return payments
+  return payments.filter((p) => {
+    const category = shopsById.get(p.shopId)?.category
+    return category !== undefined && categories.includes(category)
+  })
+}
+
+// Neighbourhood names that contain the search text, in alphabetical order.
+export function matchNeighbourhoods(shops: Shop[], query: string): string[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  const names = new Set(shops.map((s) => s.neighbourhood))
+  return [...names].filter((n) => n.toLowerCase().includes(q)).sort()
 }

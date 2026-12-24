@@ -5,16 +5,17 @@ export type CategoryId = 'food' | 'groceries' | 'health' | 'travel'
 export interface Category {
   id: CategoryId
   label: string
+  shortLabel: string // used in the legend, the Category pop-up and the Category button
   colour: string
 }
 
 // One label and one colour per category, used everywhere in the app.
 // The matching icon is drawn in components/CategoryIcon.tsx.
 export const CATEGORIES: Record<CategoryId, Category> = {
-  food: { id: 'food', label: 'Food and cafes', colour: '#E8710A' },
-  groceries: { id: 'groceries', label: 'Groceries and shopping', colour: '#188038' },
-  health: { id: 'health', label: 'Health and pharmacy', colour: '#D93025' },
-  travel: { id: 'travel', label: 'Travel and fuel', colour: '#1A73E8' },
+  food: { id: 'food', label: 'Food and cafes', shortLabel: 'Food', colour: '#E8710A' },
+  groceries: { id: 'groceries', label: 'Groceries and shopping', shortLabel: 'Shopping', colour: '#188038' },
+  health: { id: 'health', label: 'Health and pharmacy', shortLabel: 'Health', colour: '#D93025' },
+  travel: { id: 'travel', label: 'Travel and fuel', shortLabel: 'Travel', colour: '#1A73E8' },
 }
 
 export const CATEGORY_IDS: CategoryId[] = ['food', 'groceries', 'health', 'travel']

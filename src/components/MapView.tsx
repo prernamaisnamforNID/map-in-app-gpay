@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom'
 import type { Payment, Selection, Shop } from '../types'
 import { totalsByNeighbourhood, totalsByShop } from '../utils/totals'
 import AreaRing from './AreaRing'
+import CategoryLegend from './CategoryLegend'
 import ShopPin from './ShopPin'
 
 // MapLibre looks for its worker next to its own file, which Vite moves when bundling.
@@ -37,6 +38,7 @@ interface Props {
   bottomInset: number // pixels covered by the collapsed list
   selection: Selection
   selectedArea: string | null // the ring that is selected (the neighbourhood the list shows)
+  legendAllowed: boolean // false while the list is pulled up
   onSelectArea: (name: string) => void
   onSelectShop: (id: string) => void
   onClearSelection: () => void
@@ -175,6 +177,8 @@ export default function MapView(props: Props) {
   return (
     <div className="map">
       <div ref={containerRef} className="map__canvas" />
+      {/* The legend explains the ring colours, so it shows only while rings show. */}
+      {props.legendAllowed && !showPins && <CategoryLegend />}
       {map &&
         !showPins &&
         rings.map((r) => (

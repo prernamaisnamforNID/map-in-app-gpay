@@ -27,5 +27,6 @@
   --radius-sheet: 28px;
   --radius-chip: 8px;
   --radius-pin: 16px;
+  --credit-height: 26px; /* room for the map credit, so the legend sits just above it */
   /* --header-height and --sheet-peek are set from App.tsx so the map can use the same numbers. */
 }
